@@ -2,7 +2,7 @@
 // Rulare: node scripts/smoke-test.js  (cu Launchpad S conectat)
 const MidiService = require('../src/main/midi-service');
 const LaunchpadDevice = require('../src/main/launchpad-device');
-const { GREEN, OFF } = require('../src/shared/colors');
+const { GREEN } = require('../src/shared/colors');
 
 const midi = new MidiService();
 if (!midi.connect()) {

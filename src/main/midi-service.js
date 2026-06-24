@@ -56,7 +56,8 @@ class MidiService extends EventEmitter {
   startMonitoring(intervalMs = 2000) {
     this.stopMonitoring();
     this.timer = setInterval(() => {
-      const present = !!this.findPort(this.midi.getInputs());
+      const present = !!this.findPort(this.midi.getInputs())
+        && !!this.findPort(this.midi.getOutputs());
       if (present && !this.connected) this.connect();
       else if (!present && this.connected) this.disconnect();
     }, intervalMs);

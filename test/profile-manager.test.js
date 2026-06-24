@@ -50,3 +50,41 @@ describe('ProfileManager', () => {
     expect(pm.activeName).toBe('Default');
   });
 });
+
+describe('ProfileManager.save — name validation', () => {
+  it('throws on path traversal name "../evil"', () => {
+    const pm = new ProfileManager(dir);
+    pm.init();
+    expect(() => pm.save({ name: '../evil', version: 1, bindings: {} }))
+      .toThrow('Invalid profile name: ../evil');
+  });
+
+  it('throws on name with path separator "a/b"', () => {
+    const pm = new ProfileManager(dir);
+    pm.init();
+    expect(() => pm.save({ name: 'a/b', version: 1, bindings: {} }))
+      .toThrow('Invalid profile name: a/b');
+  });
+
+  it('throws on empty name ""', () => {
+    const pm = new ProfileManager(dir);
+    pm.init();
+    expect(() => pm.save({ name: '', version: 1, bindings: {} }))
+      .toThrow('Invalid profile name: ');
+  });
+
+  it('throws on name with illegal char "a:b"', () => {
+    const pm = new ProfileManager(dir);
+    pm.init();
+    expect(() => pm.save({ name: 'a:b', version: 1, bindings: {} }))
+      .toThrow('Invalid profile name: a:b');
+  });
+
+  it('accepts a valid name "My Profile-1"', () => {
+    const pm = new ProfileManager(dir);
+    pm.init();
+    expect(() => pm.save({ name: 'My Profile-1', version: 1, bindings: {} }))
+      .not.toThrow();
+    expect(pm.list()).toContain('My Profile-1');
+  });
+});

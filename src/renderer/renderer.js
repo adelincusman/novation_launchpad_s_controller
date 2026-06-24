@@ -1,37 +1,5 @@
-const COLORS = {
-  OFF: { r: 0, g: 0 }, RED: { r: 3, g: 0 }, GREEN: { r: 0, g: 3 },
-  AMBER: { r: 3, g: 3 }, YELLOW: { r: 2, g: 3 },
-};
-
-// Culoare CSS pentru afisarea pe ecran a unei culori {r,g}
-function cssColor({ r, g }) {
-  if (r === 0 && g === 0) return '#2a2a2e';
-  const red = Math.round((r / 3) * 255);
-  const green = Math.round((g / 3) * 255);
-  return `rgb(${red}, ${green}, 0)`;
-}
-
-let activeColor = COLORS.RED;
-
 const app = document.getElementById('app');
 const statusEl = document.getElementById('status');
-
-// Paleta (pastrata pentru referinta vizuala; direct-LED methods removed in Task 8)
-const palette = document.createElement('div');
-palette.className = 'palette';
-palette.innerHTML = '<span>Culoare:</span>';
-Object.entries(COLORS).forEach(([name, color]) => {
-  const sw = document.createElement('div');
-  sw.className = 'swatch' + (color === activeColor ? ' active' : '');
-  sw.style.background = cssColor(color);
-  sw.title = name;
-  sw.addEventListener('click', () => {
-    activeColor = color;
-    document.querySelectorAll('.swatch').forEach((s) => s.classList.remove('active'));
-    sw.classList.add('active');
-  });
-  palette.appendChild(sw);
-});
 
 // Rand de sus (8 butoane rotunde)
 const topRow = document.createElement('div');
@@ -90,7 +58,6 @@ for (let y = 0; y < 8; y++) {
 }
 
 app.innerHTML = '';
-app.appendChild(palette);
 app.appendChild(topRow);
 app.appendChild(layout);
 
@@ -135,15 +102,27 @@ $('profile-select').addEventListener('change', async (e) => {
 
 $('profile-new').addEventListener('click', async () => {
   const name = prompt('Nume profil nou:');
-  if (name) { await window.api.createProfile(name); await refreshProfiles(); }
+  if (name) {
+    const result = await window.api.createProfile(name);
+    if (result && result.error) { alert(result.error); return; }
+    await refreshProfiles();
+  }
 });
 $('profile-rename').addEventListener('click', async () => {
   const name = prompt('Nume nou:', activeProfile.name);
-  if (name) { await window.api.renameProfile(activeProfile.name, name); await refreshProfiles(); }
+  if (name) {
+    const result = await window.api.renameProfile(activeProfile.name, name);
+    if (result && result.error) { alert(result.error); return; }
+    await refreshProfiles();
+  }
 });
 $('profile-duplicate').addEventListener('click', async () => {
   const name = prompt('Nume copie:', activeProfile.name + ' copy');
-  if (name) { await window.api.duplicateProfile(activeProfile.name, name); await refreshProfiles(); }
+  if (name) {
+    const result = await window.api.duplicateProfile(activeProfile.name, name);
+    if (result && result.error) { alert(result.error); return; }
+    await refreshProfiles();
+  }
 });
 $('profile-delete').addEventListener('click', async () => {
   if (confirm(`Ștergi profilul ${activeProfile.name}?`)) { await window.api.deleteProfile(activeProfile.name); await refreshProfiles(); }

@@ -4,6 +4,25 @@ const path = require('path');
 
 const DEFAULT_PROFILE = { name: 'Default', version: 1, bindings: {} };
 
+/**
+ * Validate a profile name: must be non-empty, match ^[\w .-]+$,
+ * must not be '.' or '..', and must contain no path separators.
+ */
+function validateName(name) {
+  if (typeof name !== 'string' || name.length === 0) {
+    throw new Error(`Invalid profile name: ${name}`);
+  }
+  if (!/^[\w .-]+$/.test(name)) {
+    throw new Error(`Invalid profile name: ${name}`);
+  }
+  if (name === '.' || name === '..') {
+    throw new Error(`Invalid profile name: ${name}`);
+  }
+  if (name.includes('/') || name.includes('\\')) {
+    throw new Error(`Invalid profile name: ${name}`);
+  }
+}
+
 class ProfileManager {
   constructor(dir) {
     this.dir = dir;
@@ -49,6 +68,7 @@ class ProfileManager {
   }
 
   save(profile) {
+    validateName(profile.name);
     fs.mkdirSync(this.dir, { recursive: true });
     fs.writeFileSync(this._file(profile.name), JSON.stringify(profile, null, 2));
   }

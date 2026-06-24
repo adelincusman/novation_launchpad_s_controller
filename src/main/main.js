@@ -67,30 +67,61 @@ function registerIpc() {
     return { connected: midi.connected, portName: midi.portName };
   });
 
-  ipcMain.handle('profile:list', () => profiles.list());
-  ipcMain.handle('profile:active', () => profiles.getActive());
+  ipcMain.handle('profile:list', () => {
+    if (!profiles) return [];
+    return profiles.list();
+  });
+
+  ipcMain.handle('profile:active', () => {
+    if (!profiles) return {};
+    return profiles.getActive();
+  });
+
   ipcMain.handle('profile:activate', (_e, name) => {
+    if (!engine) return { error: 'not ready' };
     engine.activate(name);
     return profiles.activeName;
   });
+
   ipcMain.handle('profile:create', (_e, name) => {
-    profiles.save({ name, version: 1, bindings: {} });
-    return profiles.list();
+    if (!profiles) return { error: 'not ready' };
+    if (profiles.list().includes(name)) return { error: `Profile already exists: ${name}` };
+    try {
+      profiles.save({ name, version: 1, bindings: {} });
+      return profiles.list();
+    } catch (e) {
+      return { error: e.message };
+    }
   });
+
   ipcMain.handle('profile:rename', (_e, oldName, newName) => {
-    const p = profiles.load(oldName);
-    p.name = newName;
-    profiles.save(p);
-    fs.rmSync(path.join(app.getPath('userData'), 'profiles', `${oldName}.json`), { force: true });
-    if (profiles.activeName === oldName) profiles.setActive(newName);
-    return profiles.list();
+    if (!profiles) return { error: 'not ready' };
+    try {
+      const p = profiles.load(oldName);
+      p.name = newName;
+      profiles.save(p); // throws if newName is invalid
+      fs.rmSync(path.join(app.getPath('userData'), 'profiles', `${oldName}.json`), { force: true });
+      if (profiles.activeName === oldName) profiles.setActive(newName);
+      return profiles.list();
+    } catch (e) {
+      return { error: e.message };
+    }
   });
+
   ipcMain.handle('profile:duplicate', (_e, name, newName) => {
-    const p = profiles.load(name);
-    profiles.save({ ...p, name: newName });
-    return profiles.list();
+    if (!profiles) return { error: 'not ready' };
+    if (profiles.list().includes(newName)) return { error: `Profile already exists: ${newName}` };
+    try {
+      const p = profiles.load(name);
+      profiles.save({ ...p, name: newName }); // throws if newName is invalid
+      return profiles.list();
+    } catch (e) {
+      return { error: e.message };
+    }
   });
+
   ipcMain.handle('profile:delete', (_e, name) => {
+    if (!profiles) return { error: 'not ready' };
     if (profiles.list().length <= 1) return profiles.list(); // never delete the last profile
     fs.rmSync(path.join(app.getPath('userData'), 'profiles', `${name}.json`), { force: true });
     if (profiles.activeName === name) { engine.activate(profiles.list()[0]); }
@@ -98,13 +129,16 @@ function registerIpc() {
   });
 
   ipcMain.handle('mapping:set', (_e, key, binding) => {
+    if (!profiles || !engine) return { error: 'not ready' };
     const p = profiles.getActive();
     p.bindings[key] = binding;
     profiles.save(p);
     engine.applyProfile();
     return p;
   });
+
   ipcMain.handle('mapping:delete', (_e, key) => {
+    if (!profiles || !engine) return { error: 'not ready' };
     const p = profiles.getActive();
     delete p.bindings[key];
     profiles.save(p);

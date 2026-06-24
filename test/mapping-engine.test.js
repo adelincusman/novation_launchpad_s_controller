@@ -27,6 +27,7 @@ const registry = {
 
 let device, profiles, executor, engine, active;
 beforeEach(() => {
+  vi.clearAllMocks();
   device = fakeDevice();
   active = {
     name: 'P', version: 1,
@@ -35,7 +36,7 @@ beforeEach(() => {
       'top:0': { type: 'momentary', params: { active: GREEN, idle: OFF } },
     },
   };
-  profiles = { getActive: () => active, cycle: vi.fn(), setActive: vi.fn() };
+  profiles = { getActive: vi.fn(() => active), cycle: vi.fn(), setActive: vi.fn() };
   executor = { tapKey: vi.fn() };
   engine = new MappingEngine(device, registry, profiles, executor);
 });
@@ -78,6 +79,28 @@ describe('cycle', () => {
     const applySpy = vi.spyOn(engine, 'applyProfile');
     engine.cycle('next');
     expect(profiles.cycle).toHaveBeenCalledWith('next');
+    expect(applySpy).toHaveBeenCalled();
+  });
+});
+
+describe('activeProfile cache', () => {
+  it('does not call getActive on each press after applyProfile', () => {
+    engine.applyProfile(); // caches activeProfile; getActive called once here
+    const callsAfterApply = profiles.getActive.mock.calls.length;
+    // emit several presses on a mapped pad
+    device.emit('press', { type: 'grid', x: 1, y: 2 });
+    device.emit('press', { type: 'grid', x: 1, y: 2 });
+    device.emit('press', { type: 'grid', x: 1, y: 2 });
+    // getActive should NOT have been called again for the individual presses
+    expect(profiles.getActive).toHaveBeenCalledTimes(callsAfterApply);
+  });
+});
+
+describe('activate', () => {
+  it('calls setActive then repaints', () => {
+    const applySpy = vi.spyOn(engine, 'applyProfile');
+    engine.activate('X');
+    expect(profiles.setActive).toHaveBeenCalledWith('X');
     expect(applySpy).toHaveBeenCalled();
   });
 });

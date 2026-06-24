@@ -8,6 +8,7 @@ class MappingEngine {
     this.profiles = profiles;
     this.executor = executor;
     this.state = new Map(); // padKey -> per-pad state object
+    this.activeProfile = null; // cached; refreshed by applyProfile()
     device.on('press', (ev) => this._handle(ev, 'onPress'));
     device.on('release', (ev) => this._handle(ev, 'onRelease'));
   }
@@ -34,7 +35,8 @@ class MappingEngine {
   applyProfile() {
     this.device.reset();
     this.state.clear();
-    const profile = this.profiles.getActive();
+    this.activeProfile = this.profiles.getActive(); // cache once
+    const profile = this.activeProfile;
     for (const [key, binding] of Object.entries(profile.bindings)) {
       const handler = this.registry[binding.type];
       if (!handler) {
@@ -47,7 +49,9 @@ class MappingEngine {
 
   _handle(ev, method) {
     const key = eventToKey(ev);
-    const profile = this.profiles.getActive();
+    // Use cached profile; fall back to a one-time fetch if not yet cached
+    if (!this.activeProfile) this.activeProfile = this.profiles.getActive();
+    const profile = this.activeProfile;
     const binding = profile.bindings[key];
     if (!binding) return;
     const handler = this.registry[binding.type];

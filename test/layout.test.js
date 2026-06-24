@@ -33,6 +33,7 @@ describe('decodeNote (invers)', () => {
       expect(decodeNote(sceneToNote(i))).toEqual({ type: 'scene', i });
     }
   });
+  it('nota necunoscuta = null', () => expect(decodeNote(9)).toBeNull());
 });
 
 describe('decodeCC', () => {

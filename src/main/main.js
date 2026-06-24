@@ -48,10 +48,10 @@ function registerIpc() {
   ipcMain.handle('set-scene', (_e, i, color) => device.setScene(i, color));
   ipcMain.handle('set-top', (_e, i, color) => device.setTop(i, color));
   ipcMain.handle('reset', () => device.reset());
-  ipcMain.handle('get-status', () => ({
-    connected: midi.connected,
-    portName: midi.portName,
-  }));
+  ipcMain.handle('get-status', () => {
+    if (!midi) return { connected: false, portName: null };
+    return { connected: midi.connected, portName: midi.portName };
+  });
 }
 
 app.whenReady().then(() => {

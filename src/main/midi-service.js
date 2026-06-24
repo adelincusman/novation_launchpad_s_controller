@@ -36,7 +36,7 @@ class MidiService extends EventEmitter {
 
   disconnect() {
     if (!this.connected) return;
-    try { this.input.close(); this.output.close(); } catch (e) { /* ignore */ }
+    try { this.input.removeAllListeners(); this.input.close(); this.output.close(); } catch (e) { /* ignore */ }
     this.input = null;
     this.output = null;
     this.connected = false;

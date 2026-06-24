@@ -1,0 +1,18 @@
+{
+  "name": "launchpad-s-control",
+  "version": "0.1.0",
+  "description": "Aplicatie de management si control pentru Novation Launchpad S",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "electron": "^42.5.0",
+    "vitest": "^4.1.9"
+  },
+  "dependencies": {
+    "easymidi": "^3.2.0"
+  }
+}

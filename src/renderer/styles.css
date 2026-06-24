@@ -1,0 +1,11 @@
+:root { --gap: 6px; --pad: 44px; }
+* { box-sizing: border-box; }
+body {
+  font-family: system-ui, sans-serif;
+  background: #1a1a1d; color: #eee; margin: 0; padding: 16px;
+}
+header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+h1 { font-size: 18px; margin: 0; }
+.status { padding: 4px 10px; border-radius: 12px; font-size: 13px; }
+.status.connected { background: #1d5e2a; }
+.status.disconnected { background: #5e1d1d; }

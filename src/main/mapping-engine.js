@@ -1,0 +1,69 @@
+// src/main/mapping-engine.js
+const { eventToKey, parseKey } = require('../shared/pad-key');
+
+class MappingEngine {
+  constructor(device, registry, profiles, executor) {
+    this.device = device;
+    this.registry = registry;
+    this.profiles = profiles;
+    this.executor = executor;
+    this.state = new Map(); // padKey -> per-pad state object
+    device.on('press', (ev) => this._handle(ev, 'onPress'));
+    device.on('release', (ev) => this._handle(ev, 'onRelease'));
+  }
+
+  _setLed(key, color) {
+    const t = parseKey(key);
+    if (t.type === 'grid') this.device.setPad(t.x, t.y, color);
+    else if (t.type === 'top') this.device.setTop(t.i, color);
+    else if (t.type === 'scene') this.device.setScene(t.i, color);
+  }
+
+  _ctx(key, binding) {
+    if (!this.state.has(key)) this.state.set(key, {});
+    return {
+      setLed: (color) => this._setLed(key, color),
+      params: binding.params,
+      state: this.state.get(key),
+      executor: this.executor,
+      profiles: this.profiles,
+      engine: this,
+    };
+  }
+
+  applyProfile() {
+    this.device.reset();
+    this.state.clear();
+    const profile = this.profiles.getActive();
+    for (const [key, binding] of Object.entries(profile.bindings)) {
+      const handler = this.registry[binding.type];
+      if (!handler) {
+        console.warn(`[MappingEngine] unknown action type: ${binding.type}`);
+        continue;
+      }
+      this._setLed(key, handler.idleColor(binding.params));
+    }
+  }
+
+  _handle(ev, method) {
+    const key = eventToKey(ev);
+    const profile = this.profiles.getActive();
+    const binding = profile.bindings[key];
+    if (!binding) return;
+    const handler = this.registry[binding.type];
+    if (!handler || typeof handler[method] !== 'function') return;
+    handler[method](this._ctx(key, binding));
+  }
+
+  activate(name) {
+    this.profiles.setActive(name);
+    this.applyProfile();
+  }
+
+  cycle(direction) {
+    this.profiles.cycle(direction);
+    this.applyProfile();
+  }
+}
+
+module.exports = MappingEngine;

@@ -87,6 +87,83 @@ let activeProfile = { name: '', bindings: {} };
 
 const $ = (id) => document.getElementById(id);
 
+// Electron does not support the native window.prompt dialog; use in-app modals.
+function uiModal(buildBody) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    const box = document.createElement('div');
+    box.className = 'modal-box';
+    overlay.appendChild(box);
+    const close = (val) => { document.body.removeChild(overlay); resolve(val); };
+    buildBody(box, close);
+    document.body.appendChild(overlay);
+  });
+}
+
+function uiPrompt(message, defaultValue = '') {
+  return uiModal((box, close) => {
+    const msg = document.createElement('div');
+    msg.className = 'modal-msg';
+    msg.textContent = message;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = defaultValue;
+    const row = document.createElement('div');
+    row.className = 'modal-buttons';
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Anulează';
+    const ok = document.createElement('button');
+    ok.textContent = 'OK';
+    row.append(cancel, ok);
+    box.append(msg, input, row);
+    input.focus();
+    input.select();
+    const submit = () => close(input.value.trim() || null);
+    ok.addEventListener('click', submit);
+    cancel.addEventListener('click', () => close(null));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submit();
+      else if (e.key === 'Escape') close(null);
+    });
+  });
+}
+
+function uiConfirm(message) {
+  return uiModal((box, close) => {
+    const msg = document.createElement('div');
+    msg.className = 'modal-msg';
+    msg.textContent = message;
+    const row = document.createElement('div');
+    row.className = 'modal-buttons';
+    const no = document.createElement('button');
+    no.textContent = 'Nu';
+    const yes = document.createElement('button');
+    yes.textContent = 'Da';
+    row.append(no, yes);
+    box.append(msg, row);
+    yes.focus();
+    yes.addEventListener('click', () => close(true));
+    no.addEventListener('click', () => close(false));
+  });
+}
+
+function uiAlert(message) {
+  return uiModal((box, close) => {
+    const msg = document.createElement('div');
+    msg.className = 'modal-msg';
+    msg.textContent = message;
+    const row = document.createElement('div');
+    row.className = 'modal-buttons';
+    const ok = document.createElement('button');
+    ok.textContent = 'OK';
+    row.append(ok);
+    box.append(msg, row);
+    ok.focus();
+    ok.addEventListener('click', () => close());
+  });
+}
+
 async function refreshProfiles() {
   const names = await window.api.listProfiles();
   const sel = $('profile-select');
@@ -101,31 +178,35 @@ $('profile-select').addEventListener('change', async (e) => {
 });
 
 $('profile-new').addEventListener('click', async () => {
-  const name = prompt('Nume profil nou:');
+  const name = await uiPrompt('Nume profil nou:');
   if (name) {
     const result = await window.api.createProfile(name);
-    if (result && result.error) { alert(result.error); return; }
+    if (result && result.error) { await uiAlert(result.error); return; }
     await refreshProfiles();
   }
 });
 $('profile-rename').addEventListener('click', async () => {
-  const name = prompt('Nume nou:', activeProfile.name);
+  const name = await uiPrompt('Nume nou:', activeProfile.name);
   if (name) {
     const result = await window.api.renameProfile(activeProfile.name, name);
-    if (result && result.error) { alert(result.error); return; }
+    if (result && result.error) { await uiAlert(result.error); return; }
     await refreshProfiles();
   }
 });
 $('profile-duplicate').addEventListener('click', async () => {
-  const name = prompt('Nume copie:', activeProfile.name + ' copy');
+  const name = await uiPrompt('Nume copie:', activeProfile.name + ' copy');
   if (name) {
     const result = await window.api.duplicateProfile(activeProfile.name, name);
-    if (result && result.error) { alert(result.error); return; }
+    if (result && result.error) { await uiAlert(result.error); return; }
     await refreshProfiles();
   }
 });
 $('profile-delete').addEventListener('click', async () => {
-  if (confirm(`Ștergi profilul ${activeProfile.name}?`)) { await window.api.deleteProfile(activeProfile.name); await refreshProfiles(); }
+  if (await uiConfirm(`Ștergi profilul ${activeProfile.name}?`)) {
+    const result = await window.api.deleteProfile(activeProfile.name);
+    if (result && result.error) { await uiAlert(result.error); return; }
+    await refreshProfiles();
+  }
 });
 
 $('edit-mode').addEventListener('change', (e) => {

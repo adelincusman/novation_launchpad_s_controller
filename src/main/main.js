@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const MidiService = require('./midi-service');
 const LaunchpadDevice = require('./launchpad-device');
 const MappingEngine = require('./mapping-engine');
@@ -80,7 +81,7 @@ function registerIpc() {
     const p = profiles.load(oldName);
     p.name = newName;
     profiles.save(p);
-    require('fs').rmSync(path.join(app.getPath('userData'), 'profiles', `${oldName}.json`), { force: true });
+    fs.rmSync(path.join(app.getPath('userData'), 'profiles', `${oldName}.json`), { force: true });
     if (profiles.activeName === oldName) profiles.setActive(newName);
     return profiles.list();
   });
@@ -90,8 +91,9 @@ function registerIpc() {
     return profiles.list();
   });
   ipcMain.handle('profile:delete', (_e, name) => {
-    require('fs').rmSync(path.join(app.getPath('userData'), 'profiles', `${name}.json`), { force: true });
-    if (profiles.activeName === name) { profiles.activeName = profiles.list()[0]; engine.applyProfile(); }
+    if (profiles.list().length <= 1) return profiles.list(); // never delete the last profile
+    fs.rmSync(path.join(app.getPath('userData'), 'profiles', `${name}.json`), { force: true });
+    if (profiles.activeName === name) { engine.activate(profiles.list()[0]); }
     return profiles.list();
   });
 

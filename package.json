@@ -10,8 +10,8 @@
     "rebuild": "electron-rebuild -f -w @nut-tree-fork/nut-js"
   },
   "devDependencies": {
+    "@electron/rebuild": "^4.0.4",
     "electron": "^42.5.0",
-    "electron-rebuild": "^3.2.9",
     "vitest": "^4.1.9"
   },
   "dependencies": {

@@ -9,3 +9,16 @@ h1 { font-size: 18px; margin: 0; }
 .status { padding: 4px 10px; border-radius: 12px; font-size: 13px; }
 .status.connected { background: #1d5e2a; }
 .status.disconnected { background: #5e1d1d; }
+.layout { display: grid; grid-template-columns: repeat(8, var(--pad)) auto; gap: var(--gap); }
+.row { display: contents; }
+.btn {
+  width: var(--pad); height: var(--pad); border-radius: 6px;
+  background: #2a2a2e; border: 1px solid #3a3a3f; cursor: pointer;
+  transition: background 0.05s;
+}
+.btn.round { border-radius: 50%; }
+.btn.pressed { outline: 2px solid #fff; }
+.top-row { display: grid; grid-template-columns: repeat(8, var(--pad)); gap: var(--gap); margin-bottom: var(--gap); }
+.palette { display: flex; gap: 8px; margin: 16px 0; align-items: center; }
+.swatch { width: 28px; height: 28px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
+.swatch.active { border-color: #fff; }

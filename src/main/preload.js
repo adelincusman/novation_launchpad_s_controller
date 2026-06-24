@@ -1,12 +1,19 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
-  setPad: (x, y, color) => ipcRenderer.invoke('set-pad', x, y, color),
-  setScene: (i, color) => ipcRenderer.invoke('set-scene', i, color),
-  setTop: (i, color) => ipcRenderer.invoke('set-top', i, color),
-  reset: () => ipcRenderer.invoke('reset'),
   getStatus: () => ipcRenderer.invoke('get-status'),
   onPress: (cb) => ipcRenderer.on('press', (_e, payload) => cb(payload)),
   onRelease: (cb) => ipcRenderer.on('release', (_e, payload) => cb(payload)),
   onStatus: (cb) => ipcRenderer.on('status', (_e, payload) => cb(payload)),
+  onProfileChanged: (cb) => ipcRenderer.on('profile:changed', (_e, payload) => cb(payload)),
+
+  listProfiles: () => ipcRenderer.invoke('profile:list'),
+  getActiveProfile: () => ipcRenderer.invoke('profile:active'),
+  activateProfile: (name) => ipcRenderer.invoke('profile:activate', name),
+  createProfile: (name) => ipcRenderer.invoke('profile:create', name),
+  renameProfile: (oldName, newName) => ipcRenderer.invoke('profile:rename', oldName, newName),
+  duplicateProfile: (name, newName) => ipcRenderer.invoke('profile:duplicate', name, newName),
+  deleteProfile: (name) => ipcRenderer.invoke('profile:delete', name),
+  setMapping: (key, binding) => ipcRenderer.invoke('mapping:set', key, binding),
+  deleteMapping: (key) => ipcRenderer.invoke('mapping:delete', key),
 });

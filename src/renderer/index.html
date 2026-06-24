@@ -10,8 +10,32 @@
   <header>
     <h1>Launchpad S Control</h1>
     <span id="status" class="status disconnected">Deconectat</span>
+    <div id="profile-bar">
+      <select id="profile-select"></select>
+      <button id="profile-new">Nou</button>
+      <button id="profile-rename">Redenumește</button>
+      <button id="profile-duplicate">Duplică</button>
+      <button id="profile-delete">Șterge</button>
+      <label><input type="checkbox" id="edit-mode"> Editare mapare</label>
+    </div>
   </header>
   <main id="app">Se incarca...</main>
+  <aside id="inspector" hidden>
+    <h2>Pad: <span id="insp-key">—</span></h2>
+    <label>Tip acțiune
+      <select id="insp-type">
+        <option value="">(gol)</option>
+        <option value="staticColor">staticColor</option>
+        <option value="toggle">toggle</option>
+        <option value="momentary">momentary</option>
+        <option value="sendKey">sendKey</option>
+        <option value="switchProfile">switchProfile</option>
+      </select>
+    </label>
+    <div id="insp-params"></div>
+    <button id="insp-apply">Aplică</button>
+    <button id="insp-clear">Șterge maparea</button>
+  </aside>
   <script src="renderer.js"></script>
 </body>
 </html>

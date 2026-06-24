@@ -16,7 +16,7 @@ let activeColor = COLORS.RED;
 const app = document.getElementById('app');
 const statusEl = document.getElementById('status');
 
-// Paleta
+// Paleta (pastrata pentru referinta vizuala; direct-LED methods removed in Task 8)
 const palette = document.createElement('div');
 palette.className = 'palette';
 palette.innerHTML = '<span>Culoare:</span>';
@@ -40,9 +40,13 @@ const topButtons = [];
 for (let i = 0; i < 8; i++) {
   const b = document.createElement('div');
   b.className = 'btn round';
+  const padKey = `top:${i}`;
   b.addEventListener('click', () => {
-    b.style.background = cssColor(activeColor);
-    window.api.setTop(i, activeColor);
+    if (window.__isEditMode && window.__isEditMode()) {
+      window.__selectPad(padKey);
+      return;
+    }
+    // direct-LED methods (api.setTop) removed in Task 8; no-op outside edit mode
   });
   topButtons.push(b);
   topRow.appendChild(b);
@@ -59,18 +63,26 @@ for (let y = 0; y < 8; y++) {
   for (let x = 0; x < 8; x++) {
     const b = document.createElement('div');
     b.className = 'btn';
+    const padKey = `grid:${x},${y}`;
     b.addEventListener('click', () => {
-      b.style.background = cssColor(activeColor);
-      window.api.setPad(x, y, activeColor);
+      if (window.__isEditMode && window.__isEditMode()) {
+        window.__selectPad(padKey);
+        return;
+      }
+      // direct-LED methods (api.setPad) removed in Task 8; no-op outside edit mode
     });
     gridButtons[`${x},${y}`] = b;
     row.appendChild(b);
   }
   const scene = document.createElement('div');
   scene.className = 'btn round';
+  const scenePadKey = `scene:${y}`;
   scene.addEventListener('click', () => {
-    scene.style.background = cssColor(activeColor);
-    window.api.setScene(y, activeColor);
+    if (window.__isEditMode && window.__isEditMode()) {
+      window.__selectPad(scenePadKey);
+      return;
+    }
+    // direct-LED methods (api.setScene) removed in Task 8; no-op outside edit mode
   });
   sceneButtons.push(scene);
   row.appendChild(scene);
@@ -99,3 +111,105 @@ function applyStatus({ connected, portName }) {
 }
 window.api.onStatus(applyStatus);
 window.api.getStatus().then(applyStatus);
+
+// ── Profile bar + edit mode + inspector ──────────────────────────────────────
+
+let editMode = false;
+let selectedKey = null;
+let activeProfile = { name: '', bindings: {} };
+
+const $ = (id) => document.getElementById(id);
+
+async function refreshProfiles() {
+  const names = await window.api.listProfiles();
+  const sel = $('profile-select');
+  sel.innerHTML = names.map((n) => `<option>${n}</option>`).join('');
+  activeProfile = await window.api.getActiveProfile();
+  sel.value = activeProfile.name;
+}
+
+$('profile-select').addEventListener('change', async (e) => {
+  await window.api.activateProfile(e.target.value);
+  activeProfile = await window.api.getActiveProfile();
+});
+
+$('profile-new').addEventListener('click', async () => {
+  const name = prompt('Nume profil nou:');
+  if (name) { await window.api.createProfile(name); await refreshProfiles(); }
+});
+$('profile-rename').addEventListener('click', async () => {
+  const name = prompt('Nume nou:', activeProfile.name);
+  if (name) { await window.api.renameProfile(activeProfile.name, name); await refreshProfiles(); }
+});
+$('profile-duplicate').addEventListener('click', async () => {
+  const name = prompt('Nume copie:', activeProfile.name + ' copy');
+  if (name) { await window.api.duplicateProfile(activeProfile.name, name); await refreshProfiles(); }
+});
+$('profile-delete').addEventListener('click', async () => {
+  if (confirm(`Ștergi profilul ${activeProfile.name}?`)) { await window.api.deleteProfile(activeProfile.name); await refreshProfiles(); }
+});
+
+$('edit-mode').addEventListener('change', (e) => {
+  editMode = e.target.checked;
+  $('inspector').hidden = !editMode || !selectedKey;
+});
+
+window.api.onProfileChanged((p) => {
+  activeProfile = p;
+  $('profile-select').value = p.name;
+});
+
+// Inspector: render type-dependent params
+const COLOR_OPTIONS = [
+  ['off', { r: 0, g: 0 }], ['roșu', { r: 3, g: 0 }], ['verde', { r: 0, g: 3 }],
+  ['amber', { r: 3, g: 3 }], ['galben', { r: 2, g: 3 }],
+];
+function colorSelect(id, value) {
+  const opts = COLOR_OPTIONS.map(([label, c]) =>
+    `<option value='${JSON.stringify(c)}' ${JSON.stringify(c) === JSON.stringify(value) ? 'selected' : ''}>${label}</option>`).join('');
+  return `<label>${id} <select data-color='${id}'>${opts}</select></label>`;
+}
+function renderParams(type, params = {}) {
+  const box = $('insp-params');
+  if (type === 'staticColor') box.innerHTML = colorSelect('color', params.color);
+  else if (type === 'toggle') box.innerHTML = colorSelect('on', params.on) + colorSelect('off', params.off);
+  else if (type === 'momentary') box.innerHTML = colorSelect('active', params.active) + colorSelect('idle', params.idle);
+  else if (type === 'sendKey') box.innerHTML = `<label>key <input id='p-key' value='${params.key || ''}'></label>` + colorSelect('color', params.color);
+  else if (type === 'switchProfile') box.innerHTML = `<label>direction <select id='p-dir'><option ${params.direction === 'prev' ? 'selected' : ''}>prev</option><option ${params.direction !== 'prev' ? 'selected' : ''}>next</option></select></label>` + colorSelect('color', params.color);
+  else box.innerHTML = '';
+}
+$('insp-type').addEventListener('change', (e) => renderParams(e.target.value));
+
+function collectParams(type) {
+  const colorOf = (id) => JSON.parse($('insp-params').querySelector(`[data-color='${id}']`).value);
+  if (type === 'staticColor') return { color: colorOf('color') };
+  if (type === 'toggle') return { on: colorOf('on'), off: colorOf('off') };
+  if (type === 'momentary') return { active: colorOf('active'), idle: colorOf('idle') };
+  if (type === 'sendKey') return { key: $('p-key').value, color: colorOf('color') };
+  if (type === 'switchProfile') return { direction: $('p-dir').value, color: colorOf('color') };
+  return {};
+}
+
+$('insp-apply').addEventListener('click', async () => {
+  const type = $('insp-type').value;
+  if (!type || !selectedKey) return;
+  activeProfile = await window.api.setMapping(selectedKey, { type, params: collectParams(type) });
+});
+$('insp-clear').addEventListener('click', async () => {
+  if (!selectedKey) return;
+  activeProfile = await window.api.deleteMapping(selectedKey);
+});
+
+// Called by pad click handlers in edit mode with a padKey string.
+function selectPad(key) {
+  selectedKey = key;
+  $('insp-key').textContent = key;
+  $('inspector').hidden = false;
+  const binding = activeProfile.bindings[key];
+  $('insp-type').value = binding ? binding.type : '';
+  renderParams(binding ? binding.type : '', binding ? binding.params : {});
+}
+window.__selectPad = selectPad;
+window.__isEditMode = () => editMode;
+
+refreshProfiles();

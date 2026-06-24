@@ -22,3 +22,9 @@ h1 { font-size: 18px; margin: 0; }
 .palette { display: flex; gap: 8px; margin: 16px 0; align-items: center; }
 .swatch { width: 28px; height: 28px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
 .swatch.active { border-color: #fff; }
+header { flex-wrap: wrap; }
+#profile-bar { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; width: 100%; }
+#inspector { position: fixed; right: 0; top: 0; width: 240px; height: 100%; background: #1c1c1c; color: #eee; padding: 16px; box-sizing: border-box; overflow: auto; }
+#inspector label { display: block; margin: 8px 0; }
+#inspector h2 { font-size: 14px; }
+#inspector button { margin-top: 8px; margin-right: 6px; }

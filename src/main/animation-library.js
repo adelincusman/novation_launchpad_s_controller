@@ -56,7 +56,52 @@ function sparkle() {
   return { name: 'sparkle', version: 1, loop: true, frames };
 }
 
-const GENERATORS = { wave, rowSweep, pulse, rainbow, sparkle };
+// Green droplets falling down each column with a fading tail (rain on the grid).
+function raindrop() {
+  const offsets = [0, 6, 2, 9, 4, 1, 7, 3]; // per-column start phase (deterministic)
+  const CYCLE = 11; // 8 rows + 3-cell tail; frame count == cycle => seamless loop
+  const tail = [3, 2, 1]; // head bright -> tail dim
+  const frames = [];
+  for (let f = 0; f < CYCLE; f++) {
+    const grid = blankGrid();
+    for (let x = 0; x < 8; x++) {
+      const head = (f + offsets[x]) % CYCLE;
+      for (let t = 0; t < tail.length; t++) {
+        const y = head - t;
+        if (y >= 0 && y < 8) grid[y * 8 + x] = { r: 0, g: tail[t] };
+      }
+    }
+    frames.push({ grid, durationMs: 110 });
+  }
+  return { name: 'raindrop', version: 1, loop: true, frames };
+}
+
+// Audio VU meter: per-column bars dancing via phase-shifted sine, coloured
+// green (low) -> amber (mid) -> red (peak) from the bottom up.
+function vumeter() {
+  const FRAMES = 18;
+  const frames = [];
+  for (let f = 0; f < FRAMES; f++) {
+    const grid = blankGrid();
+    const phase = (f / FRAMES) * Math.PI * 2; // full cycle => seamless loop
+    for (let x = 0; x < 8; x++) {
+      const raw = 4 + 3.4 * Math.sin(phase + x * 0.7);
+      const height = Math.max(1, Math.min(8, Math.round(raw)));
+      for (let level = 0; level < height; level++) {
+        const y = 7 - level; // fill from the bottom row up
+        let color;
+        if (level <= 3) color = { r: 0, g: 3 };      // green — low
+        else if (level <= 5) color = { r: 3, g: 3 }; // amber — mid
+        else color = { r: 3, g: 0 };                 // red — peak
+        grid[y * 8 + x] = color;
+      }
+    }
+    frames.push({ grid, durationMs: 90 });
+  }
+  return { name: 'vumeter', version: 1, loop: true, frames };
+}
+
+const GENERATORS = { wave, rowSweep, pulse, rainbow, sparkle, raindrop, vumeter };
 
 module.exports = {
   list: () => Object.keys(GENERATORS).sort(),

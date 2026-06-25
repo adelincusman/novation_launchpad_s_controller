@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import library from '../src/main/animation-library.js';
 
-const NAMES = ['pulse', 'rainbow', 'rowSweep', 'sparkle', 'wave'];
+const NAMES = ['pulse', 'rainbow', 'raindrop', 'rowSweep', 'sparkle', 'vumeter', 'wave'];
+
+const hasCell = (anim, pred) => anim.frames.some((f) => f.grid.some(pred));
 
 describe('AnimationLibrary', () => {
   it('lists all built-in names sorted', () => {
@@ -10,6 +12,21 @@ describe('AnimationLibrary', () => {
 
   it('returns null for an unknown name', () => {
     expect(library.get('nope')).toBeNull();
+  });
+
+  it('raindrop loops and lights green droplets', () => {
+    const anim = library.get('raindrop');
+    expect(anim.loop).toBe(true);
+    expect(anim.frames.length).toBeGreaterThan(1);
+    expect(hasCell(anim, (c) => c.g > 0 && c.r === 0)).toBe(true); // green drops
+  });
+
+  it('vumeter loops and spans green-to-red levels', () => {
+    const anim = library.get('vumeter');
+    expect(anim.loop).toBe(true);
+    expect(anim.frames.length).toBeGreaterThan(1);
+    expect(hasCell(anim, (c) => c.g === 3 && c.r === 0)).toBe(true); // green low levels
+    expect(hasCell(anim, (c) => c.r === 3 && c.g === 0)).toBe(true); // red peaks
   });
 
   it.each(NAMES)('produces a well-formed animation: %s', (name) => {

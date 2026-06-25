@@ -236,9 +236,56 @@ function renderParams(type, params = {}) {
   else if (type === 'momentary') box.innerHTML = colorSelect('active', params.active) + colorSelect('idle', params.idle);
   else if (type === 'sendKey') box.innerHTML = `<label>key <input id='p-key' value='${params.key || ''}'></label>` + colorSelect('color', params.color);
   else if (type === 'switchProfile') box.innerHTML = `<label>direction <select id='p-dir'><option ${params.direction === 'prev' ? 'selected' : ''}>prev</option><option ${params.direction !== 'prev' ? 'selected' : ''}>next</option></select></label>` + colorSelect('color', params.color);
+  else if (type === 'launch') box.innerHTML = `<label>target <input id='p-target' value='${(params.target || '').replace(/'/g, '&#39;')}'></label>` + colorSelect('color', params.color);
+  else if (type === 'typeText') box.innerHTML = `<label>text <textarea id='p-text' rows='3'>${(params.text || '').replace(/</g, '&lt;')}</textarea></label>` + colorSelect('color', params.color);
+  else if (type === 'runMacro') { box.innerHTML = ''; renderMacroEditor(box, params); }
   else box.innerHTML = '';
 }
 $('insp-type').addEventListener('change', (e) => renderParams(e.target.value));
+
+const STEP_KINDS = ['key', 'delay', 'text'];
+
+function macroStepRow(step = { kind: 'key', value: '' }) {
+  const row = document.createElement('div');
+  row.className = 'macro-step';
+  const kind = document.createElement('select');
+  kind.className = 'step-kind';
+  kind.innerHTML = STEP_KINDS.map((k) => `<option ${k === step.kind ? 'selected' : ''}>${k}</option>`).join('');
+  const value = document.createElement('input');
+  value.className = 'step-value';
+  value.value = step.value !== undefined ? step.value : '';
+  const up = document.createElement('button'); up.textContent = '↑'; up.type = 'button';
+  const down = document.createElement('button'); down.textContent = '↓'; down.type = 'button';
+  const del = document.createElement('button'); del.textContent = '✕'; del.type = 'button';
+  up.addEventListener('click', () => { if (row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling); });
+  down.addEventListener('click', () => { if (row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row); });
+  del.addEventListener('click', () => row.remove());
+  row.append(kind, value, up, down, del);
+  return row;
+}
+
+function renderMacroEditor(box, params = {}) {
+  const steps = document.createElement('div');
+  steps.id = 'macro-steps';
+  (params.steps || []).forEach((s) => steps.appendChild(macroStepRow(s)));
+  const add = document.createElement('button');
+  add.textContent = '+ Adaugă pas';
+  add.type = 'button';
+  add.addEventListener('click', () => steps.appendChild(macroStepRow()));
+  box.append(steps, add);
+  const colors = document.createElement('div');
+  colors.innerHTML = colorSelect('activeColor', params.activeColor) + colorSelect('color', params.color);
+  box.appendChild(colors);
+}
+
+function collectMacroSteps() {
+  const rows = [...document.querySelectorAll('#macro-steps .macro-step')];
+  return rows.map((row) => {
+    const kind = row.querySelector('.step-kind').value;
+    const raw = row.querySelector('.step-value').value;
+    return { kind, value: kind === 'delay' ? Number(raw) : raw };
+  });
+}
 
 function collectParams(type) {
   const colorOf = (id) => JSON.parse($('insp-params').querySelector(`[data-color='${id}']`).value);
@@ -247,6 +294,9 @@ function collectParams(type) {
   if (type === 'momentary') return { active: colorOf('active'), idle: colorOf('idle') };
   if (type === 'sendKey') return { key: $('p-key').value, color: colorOf('color') };
   if (type === 'switchProfile') return { direction: $('p-dir').value, color: colorOf('color') };
+  if (type === 'launch') return { target: $('p-target').value, color: colorOf('color') };
+  if (type === 'typeText') return { text: $('p-text').value, color: colorOf('color') };
+  if (type === 'runMacro') return { steps: collectMacroSteps(), activeColor: colorOf('activeColor'), color: colorOf('color') };
   return {};
 }
 

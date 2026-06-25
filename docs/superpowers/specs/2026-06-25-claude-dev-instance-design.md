@@ -21,9 +21,12 @@ starea instanței, iar apăsarea pornește instanța sau o aduce în față.
 
 - **Lansare:** app-ul lansează instanța; parametri configurabili per pad —
   director, argumente `claude`, etichetă, comandă terminal.
-- **Detectarea stării:** prin **Claude Code hooks** (mecanism oficial):
-  `PreToolUse` → working, `PermissionRequest` → waiting, `Stop` → done. Hook-urile
-  scriu starea în fișiere per-instanță; app-ul monitorizează (`fs.watch`).
+- **Detectarea stării:** prin **Claude Code hooks** (mecanism oficial). Galben
+  **sticky**: `UserPromptSubmit` → working (marchează începutul lucrului) și
+  `PreToolUse` → working (reîntărește); `PermissionRequest` → waiting; `Stop` →
+  done. Astfel pad-ul rămâne galben de la prompt până la `Stop`/`PermissionRequest`,
+  fără să clipească pe „done" între tool-uri. Hook-urile scriu starea în fișiere
+  per-instanță; app-ul monitorizează (`fs.watch`).
 - **Instalare hooks:** app-ul le instalează automat (o dată, idempotent) în
   `~/.claude/settings.json`, condiționate de `CLAUDE_DEV_INSTANCE_ID` (sesiunile
   `claude` normale rămân neafectate).
@@ -116,7 +119,7 @@ fișier de stare și în titlul ferestrei.
 
 | Stare | Sursă (hook) | Culoare |
 |-------|--------------|---------|
-| `working` | `PreToolUse` | amber `{ r:3, g:3 }` |
+| `working` (sticky) | `UserPromptSubmit` + `PreToolUse` | amber `{ r:3, g:3 }` |
 | `waiting` | `PermissionRequest` | roșu `{ r:3, g:0 }` |
 | `done` | `Stop` | verde `{ r:0, g:3 }` |
 | `off` (nepornit/oprit) | — | stins `{ r:0, g:0 }` |
@@ -126,6 +129,7 @@ Scris de hook. La oprirea procesului, managerul decide `off` indiferent de fiși
 
 **Hook-uri în `~/.claude/settings.json`** (bloc `_launchpadManaged`):
 ```jsonc
+"UserPromptSubmit":  [{ "hooks": [{ "type": "command", "command": "<writer> working" }] }],
 "PreToolUse":        [{ "hooks": [{ "type": "command", "command": "<writer> working" }] }],
 "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "<writer> waiting" }] }],
 "Stop":              [{ "hooks": [{ "type": "command", "command": "<writer> done" }] }]
@@ -154,7 +158,8 @@ press → handler.onPress
 
 **Raportare stare:**
 ```
-Claude rulează tool → hook PreToolUse → writer scrie "working"
+User trimite prompt → hook UserPromptSubmit → "working" (galbenul devine sticky)
+Claude rulează tool → hook PreToolUse → "working" (reîntărit)
 Claude cere permisiune → hook PermissionRequest → "waiting"
 Claude termină turul → hook Stop → "done"
    ↓ fs.watch
@@ -208,8 +213,9 @@ pentru board.
 scrie în `~/.claude` real, nu folosește `userData` real:**
 
 - **`stateColor`** — working→amber, waiting→roșu, done→verde, off/necunoscut→stins.
-- **`ClaudeHooksInstaller`** (settings temporar) — adaugă cele 3 hook-uri;
-  idempotent (2× → un bloc); păstrează hook-urile existente; JSON invalid gestionat.
+- **`ClaudeHooksInstaller`** (settings temporar) — adaugă cele 4 hook-uri
+  (UserPromptSubmit/PreToolUse/PermissionRequest/Stop); idempotent (2× → un bloc);
+  păstrează hook-urile existente; JSON invalid gestionat.
 - **`InstanceStateMonitor`** (dir temporar) — scrierea `.state` emite `{id,state}`;
   cuvânt necunoscut nu emite; ștergere → `off`.
 - **`ClaudeInstanceManager`** (shell runner mock) — `launch` construiește comanda

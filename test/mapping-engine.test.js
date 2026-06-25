@@ -108,7 +108,7 @@ describe('activate', () => {
 describe('launcher injection', () => {
   it('passes launcher into the handler ctx', () => {
     const captured = {};
-    const reg = { probe: { idleColor: () => ({ r: 0, g: 0 }), onPress: (ctx) => { captured.launcher = ctx.launcher; } } };
+    const reg = { probe: { idleColor: () => ({ r: 0, g: 0 }), onPress: (ctx) => { captured.launcher = ctx.launcher; captured.sleep = ctx.sleep; } } };
     const prof = { getActive: () => ({ name: 'P', bindings: { 'grid:0,0': { type: 'probe', params: {} } } }) };
     const launcher = { open: () => {} };
     const dev = fakeDevice();
@@ -116,5 +116,6 @@ describe('launcher injection', () => {
     eng.applyProfile();
     dev.emit('press', { type: 'grid', x: 0, y: 0 });
     expect(captured.launcher).toBe(launcher);
+    expect(typeof captured.sleep).toBe('function');
   });
 });

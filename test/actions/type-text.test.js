@@ -13,5 +13,6 @@ describe('typeText', () => {
     registry.typeText.onPress({ setLed, executor, params: { text: 'Salut', color: GREEN }, state: {} });
     expect(executor.typeText).toHaveBeenCalledTimes(1);
     expect(executor.typeText).toHaveBeenCalledWith('Salut');
+    expect(setLed).toHaveBeenCalledWith(GREEN);
   });
 });

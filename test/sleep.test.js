@@ -1,6 +1,8 @@
 // test/sleep.test.js
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import sleep from '../src/main/sleep.js';
+
+afterEach(() => vi.useRealTimers());
 
 describe('sleep', () => {
   it('resolves after the given delay', async () => {
@@ -11,6 +13,5 @@ describe('sleep', () => {
     await vi.advanceTimersByTimeAsync(100);
     await p;
     expect(done).toBe(true);
-    vi.useRealTimers();
   });
 });

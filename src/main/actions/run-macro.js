@@ -14,6 +14,9 @@ module.exports = {
     } catch (err) {
       // a step rejected — abort the macro; the finally resets state and LED
       console.warn(`[runMacro] step rejected, aborting macro: ${err && err.message}`);
+    // Note: if the active profile changes while this macro is running, the finally
+    // still repaints THIS pad's idle color against possibly-stale state. This is an
+    // accepted fire-and-forget edge that self-corrects on the next applyProfile.
     } finally {
       ctx.state.running = false;
       ctx.setLed(ctx.params.color);

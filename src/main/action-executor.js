@@ -23,7 +23,7 @@ class ActionExecutor {
       }
       await this.keyboard.type(...keys);
     } catch (e) {
-      console.warn(`[ActionExecutor] tapKey failed for ${spec}: ${e.message}`);
+      console.warn(`[ActionExecutor] tapKey failed for ${spec}: ${e && e.message}`);
     }
   }
 
@@ -31,7 +31,7 @@ class ActionExecutor {
     try {
       await this.keyboard.type(text);
     } catch (e) {
-      console.warn(`[ActionExecutor] typeText failed: ${e.message}`);
+      console.warn(`[ActionExecutor] typeText failed: ${e && e.message}`);
     }
   }
 }

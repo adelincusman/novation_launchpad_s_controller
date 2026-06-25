@@ -14,7 +14,7 @@ class SystemLauncher {
         if (err) console.warn(`[SystemLauncher] openPath: ${err}`);
       }
     } catch (e) {
-      console.warn(`[SystemLauncher] open failed for ${target}: ${e.message}`);
+      console.warn(`[SystemLauncher] open failed for ${target}: ${e && e.message}`);
     }
   }
 }

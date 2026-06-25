@@ -13,5 +13,6 @@ describe('launch', () => {
     registry.launch.onPress({ setLed, launcher, params: { target: 'https://x', color: GREEN }, state: {} });
     expect(launcher.open).toHaveBeenCalledTimes(1);
     expect(launcher.open).toHaveBeenCalledWith('https://x');
+    expect(setLed).toHaveBeenCalledWith(GREEN);
   });
 });

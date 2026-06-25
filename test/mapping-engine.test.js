@@ -121,6 +121,44 @@ describe('launcher injection', () => {
   });
 });
 
+import { EventEmitter as EE2 } from 'events';
+import instanceIdFn from '../src/main/claude/instance-id.js';
+
+describe('claude-dev-instance state', () => {
+  function build() {
+    const device = fakeDevice();
+    const active = { name: 'P', bindings: { 'grid:0,0': { type: 'claudeDevInstance', params: { dir: 'D:\\p' } } } };
+    const profiles = { getActive: () => active, cycle: () => {}, setActive: () => {} };
+    const registry = { claudeDevInstance: { idleColor: () => ({ r: 0, g: 0 }), onPress: () => {}, onRelease: () => {} } };
+    const monitor = new EE2(); monitor.readNow = () => 'off';
+    const instances = { isRunning: () => false };
+    const engine = new MappingEngine(device, registry, profiles, {}, {}, null, undefined, instances, monitor);
+    return { device, engine, monitor };
+  }
+
+  it('repaints the pad when the monitor reports a state change', () => {
+    const { device, engine, monitor } = build();
+    engine.applyProfile();
+    device.setPad.mockClear();
+    monitor.emit('change', { id: instanceIdFn('grid:0,0'), state: 'waiting' });
+    expect(device.setPad).toHaveBeenCalledWith(0, 0, { r: 3, g: 0 }); // red
+  });
+
+  it('exposes instances + instanceId + padKey in ctx', () => {
+    const device = fakeDevice();
+    const captured = {};
+    const registry = { probe: { idleColor: () => ({ r: 0, g: 0 }), onPress: (ctx) => { captured.id = ctx.instanceId; captured.key = ctx.padKey; captured.inst = ctx.instances; } } };
+    const profiles = { getActive: () => ({ name: 'P', bindings: { 'grid:1,2': { type: 'probe', params: {} } } }) };
+    const instances = { isRunning: () => false };
+    const engine = new MappingEngine(device, registry, profiles, {}, {}, null, undefined, instances, null);
+    engine.applyProfile();
+    device.emit('press', { type: 'grid', x: 1, y: 2 });
+    expect(captured.key).toBe('grid:1,2');
+    expect(captured.id).toBe('grid-1-2');
+    expect(captured.inst).toBe(instances);
+  });
+});
+
 describe('animation mode', () => {
   const anim = { name: 'x', loop: false, frames: [{ grid: Array(64).fill({ r: 0, g: 3 }), durationMs: 5 }] };
 

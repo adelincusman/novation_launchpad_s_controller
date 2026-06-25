@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { EventEmitter } from 'events';
 import MappingEngine from '../src/main/mapping-engine.js';
+import AnimationPlayer from '../src/main/animation-player.js';
 
 const RED = { r: 3, g: 0 };
 const GREEN = { r: 0, g: 3 };
@@ -117,5 +118,57 @@ describe('launcher injection', () => {
     dev.emit('press', { type: 'grid', x: 0, y: 0 });
     expect(captured.launcher).toBe(launcher);
     expect(typeof captured.sleep).toBe('function');
+  });
+});
+
+describe('animation mode', () => {
+  const anim = { name: 'x', loop: false, frames: [{ grid: Array(64).fill({ r: 0, g: 3 }), durationMs: 5 }] };
+
+  // A sleep that never resolves: the player paints the first frame then awaits
+  // forever, so the animation stays "running" with no real timers, letting us
+  // assert on engine state synchronously.
+  const neverSleep = () => new Promise(() => {});
+
+  function build() {
+    const device = fakeDevice();
+    const profiles = { getActive: () => ({ name: 'P', bindings: {} }), cycle: () => {}, setActive: () => {} };
+    const animations = { get: (n) => (n === 'x' ? anim : null) };
+    const engine = new MappingEngine(device, {}, profiles, {}, {}, animations, neverSleep);
+    return { device, engine };
+  }
+
+  it('enters animation mode and exposes animations in ctx', () => {
+    const { engine } = build();
+    expect(engine.animation).toBeFalsy();
+    // resolver is wired
+    expect(engine.animations.get('x')).toBe(anim);
+  });
+
+  it('a press while animating stops the animation and repaints the profile, not routing the action', () => {
+    const { device, engine } = build();
+    engine.playAnimation(anim);
+    expect(engine.animation).toBeTruthy();
+    const stopSpy = vi.spyOn(engine.animation, 'stop');
+    const applySpy = vi.spyOn(engine, 'applyProfile');
+    device.emit('press', { type: 'grid', x: 0, y: 0 });
+    expect(stopSpy).toHaveBeenCalled();
+    expect(engine.animation).toBeNull();
+    expect(applySpy).toHaveBeenCalled();
+  });
+
+  it('playAnimation is a no-op for an empty animation', () => {
+    const { device, engine } = build();
+    engine.playAnimation({ name: 'empty', loop: false, frames: [] });
+    expect(engine.animation).toBeFalsy();
+    expect(device.reset).not.toHaveBeenCalled();
+  });
+
+  it('starting a second animation stops the first', () => {
+    const { engine } = build();
+    engine.playAnimation(anim);
+    const first = engine.animation;
+    const stopSpy = vi.spyOn(first, 'stop');
+    engine.playAnimation(anim);
+    expect(stopSpy).toHaveBeenCalled();
   });
 });

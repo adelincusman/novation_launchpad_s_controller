@@ -1,16 +1,20 @@
 // src/main/mapping-engine.js
 const { eventToKey, parseKey } = require('../shared/pad-key');
 const sleep = require('./sleep');
+const AnimationPlayer = require('./animation-player');
 
 class MappingEngine {
-  constructor(device, registry, profiles, executor, launcher) {
+  constructor(device, registry, profiles, executor, launcher, animations, injectedSleep = sleep) {
     this.device = device;
     this.registry = registry;
     this.profiles = profiles;
     this.executor = executor;
     this.launcher = launcher;
+    this.animations = animations;
+    this.sleep = injectedSleep;
     this.state = new Map(); // padKey -> per-pad state object
     this.activeProfile = null; // cached; refreshed by applyProfile()
+    this.animation = null; // active AnimationPlayer or null
     device.on('press', (ev) => this._handle(ev, 'onPress'));
     device.on('release', (ev) => this._handle(ev, 'onRelease'));
   }
@@ -32,7 +36,8 @@ class MappingEngine {
       profiles: this.profiles,
       engine: this,
       launcher: this.launcher,
-      sleep,
+      animations: this.animations,
+      sleep: this.sleep,
     };
   }
 
@@ -52,6 +57,11 @@ class MappingEngine {
   }
 
   _handle(ev, method) {
+    if (this.animation) {
+      // any press/release while animating stops it and returns to the profile
+      this.stopAnimation();
+      return;
+    }
     const key = eventToKey(ev);
     // Use cached profile; fall back to a one-time fetch if not yet cached
     if (!this.activeProfile) this.activeProfile = this.profiles.getActive();
@@ -70,6 +80,29 @@ class MappingEngine {
 
   cycle(direction) {
     this.profiles.cycle(direction);
+    this.applyProfile();
+  }
+
+  playAnimation(animation) {
+    if (!animation || !animation.frames || animation.frames.length === 0) {
+      console.warn('[MappingEngine] playAnimation: empty or missing animation');
+      return;
+    }
+    if (this.animation) this.animation.stop();
+    this.device.reset();
+    this.animation = new AnimationPlayer(this.device, this.sleep);
+    this.animation.play(animation, () => this._onAnimationDone());
+  }
+
+  _onAnimationDone() {
+    this.animation = null;
+    this.applyProfile();
+  }
+
+  stopAnimation() {
+    if (!this.animation) return;
+    this.animation.stop();
+    this.animation = null;
     this.applyProfile();
   }
 }

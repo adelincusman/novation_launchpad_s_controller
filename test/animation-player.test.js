@@ -57,4 +57,13 @@ describe('AnimationPlayer', () => {
     expect(device.setPad).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledTimes(1); // empty non-loop completes naturally
   });
+
+  it('does not hang on an empty looping animation', async () => {
+    const device = fakeDevice();
+    const onDone = vi.fn();
+    // would loop forever without the empty-frames guard; resolving means no hang
+    await new AnimationPlayer(device, vi.fn()).play({ loop: true, frames: [] }, onDone);
+    expect(device.setPad).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
 });

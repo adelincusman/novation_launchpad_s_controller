@@ -14,6 +14,11 @@ class AnimationPlayer {
   async play(animation, onDone) {
     this.stopped = false;
     const frames = animation.frames || [];
+    if (frames.length === 0) {
+      // nothing to render; complete naturally without looping forever on loop:true
+      if (onDone) onDone();
+      return;
+    }
     do {
       for (const frame of frames) {
         if (this.stopped) break;

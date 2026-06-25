@@ -26,6 +26,14 @@ class ActionExecutor {
       console.warn(`[ActionExecutor] tapKey failed for ${spec}: ${e.message}`);
     }
   }
+
+  async typeText(text) {
+    try {
+      await this.keyboard.type(text);
+    } catch (e) {
+      console.warn(`[ActionExecutor] typeText failed: ${e.message}`);
+    }
+  }
 }
 
 module.exports = ActionExecutor;

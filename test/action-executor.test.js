@@ -38,3 +38,19 @@ describe('ActionExecutor.tapKey', () => {
     expect(kb.type).not.toHaveBeenCalled();
   });
 });
+
+describe('ActionExecutor.typeText', () => {
+  it('types the whole string', async () => {
+    const kb = fakeKeyboard();
+    const exec = new ActionExecutor(kb);
+    await exec.typeText('Salut');
+    expect(kb.type).toHaveBeenCalledWith('Salut');
+  });
+
+  it('does not throw when the backend fails', async () => {
+    const kb = fakeKeyboard();
+    kb.type.mockRejectedValueOnce(new Error('no display'));
+    const exec = new ActionExecutor(kb);
+    await expect(exec.typeText('x')).resolves.toBeUndefined();
+  });
+});

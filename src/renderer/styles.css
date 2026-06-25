@@ -148,6 +148,10 @@ body {
 }
 .btn:hover { border-color: rgba(52, 226, 122, 0.45); }
 .btn.round { border-radius: 50%; }
+.btn.lit {
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 10px 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.18) inset;
+}
 .btn.pressed {
   background: radial-gradient(circle at 50% 38%, #6dffac, var(--accent-deep));
   border-color: #8fffc1;

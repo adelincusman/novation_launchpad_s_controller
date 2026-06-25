@@ -68,6 +68,7 @@ function setupDevice() {
 
   device.on('press', (p) => send('press', p));
   device.on('release', (p) => send('release', p));
+  device.on('led', (e) => send('led', e)); // mirror every LED change to the UI board
 
   midi.on('connected', (portName) => {
     engine.applyProfile();

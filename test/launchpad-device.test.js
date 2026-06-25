@@ -45,6 +45,37 @@ describe('comenzi LED', () => {
   });
 });
 
+describe('oglindire LED (eveniment led pentru UI)', () => {
+  it('setPad emite led cu coordonatele și culoarea grilei', () => {
+    const dev = new LaunchpadDevice(makeFakeMidi());
+    const led = vi.fn();
+    dev.on('led', led);
+    dev.setPad(3, 5, RED);
+    expect(led).toHaveBeenCalledWith({ type: 'grid', x: 3, y: 5, color: RED });
+  });
+  it('setScene emite led pentru butonul de scenă', () => {
+    const dev = new LaunchpadDevice(makeFakeMidi());
+    const led = vi.fn();
+    dev.on('led', led);
+    dev.setScene(2, GREEN);
+    expect(led).toHaveBeenCalledWith({ type: 'scene', i: 2, color: GREEN });
+  });
+  it('setTop emite led pentru butonul de sus', () => {
+    const dev = new LaunchpadDevice(makeFakeMidi());
+    const led = vi.fn();
+    dev.on('led', led);
+    dev.setTop(1, RED);
+    expect(led).toHaveBeenCalledWith({ type: 'top', i: 1, color: RED });
+  });
+  it('reset emite led de tip reset', () => {
+    const dev = new LaunchpadDevice(makeFakeMidi());
+    const led = vi.fn();
+    dev.on('led', led);
+    dev.reset();
+    expect(led).toHaveBeenCalledWith({ type: 'reset' });
+  });
+});
+
 describe('evenimente de intrare', () => {
   it('noteon cu velocity>0 emite press pe grila', () => {
     const midi = makeFakeMidi();

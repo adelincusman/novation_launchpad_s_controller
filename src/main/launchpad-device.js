@@ -13,18 +13,22 @@ class LaunchpadDevice extends EventEmitter {
 
   setPad(x, y, color) {
     this.midi.send('noteon', { note: gridToNote(x, y), velocity: encodeColor(color), channel: 0 });
+    this.emit('led', { type: 'grid', x, y, color });
   }
 
   setScene(i, color) {
     this.midi.send('noteon', { note: sceneToNote(i), velocity: encodeColor(color), channel: 0 });
+    this.emit('led', { type: 'scene', i, color });
   }
 
   setTop(i, color) {
     this.midi.send('cc', { controller: topToCC(i), value: encodeColor(color), channel: 0 });
+    this.emit('led', { type: 'top', i, color });
   }
 
   reset() {
     this.midi.send('cc', { controller: 0, value: 0, channel: 0 });
+    this.emit('led', { type: 'reset' });
   }
 
   _handleNote(note, velocity) {

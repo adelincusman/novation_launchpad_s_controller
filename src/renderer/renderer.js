@@ -71,6 +71,23 @@ function elementFor(p) {
 window.api.onPress((p) => { const el = elementFor(p); if (el) el.classList.add('pressed'); });
 window.api.onRelease((p) => { const el = elementFor(p); if (el) el.classList.remove('pressed'); });
 
+// LED mirror: reflect every LED the hardware receives onto the on-screen board.
+const allPads = () => [...topButtons, ...Object.values(gridButtons), ...sceneButtons];
+function ledCss(color) {
+  if (!color || (color.r === 0 && color.g === 0)) return null; // off -> default pad
+  return `rgb(${color.r * 85}, ${color.g * 85}, 0)`; // r/g 0..3 -> 0..255
+}
+function paintPad(el, color) {
+  const css = ledCss(color);
+  if (css) { el.style.background = css; el.classList.add('lit'); }
+  else { el.style.background = ''; el.classList.remove('lit'); }
+}
+window.api.onLed((e) => {
+  if (e.type === 'reset') { allPads().forEach((el) => paintPad(el, null)); return; }
+  const el = elementFor(e);
+  if (el) paintPad(el, e.color);
+});
+
 // Stare conexiune
 function applyStatus({ connected, portName }) {
   statusEl.textContent = connected ? `Conectat: ${portName}` : 'Deconectat';

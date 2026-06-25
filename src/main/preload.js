@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('api', {
   getStatus: () => ipcRenderer.invoke('get-status'),
   onPress: (cb) => ipcRenderer.on('press', (_e, payload) => cb(payload)),
   onRelease: (cb) => ipcRenderer.on('release', (_e, payload) => cb(payload)),
+  onLed: (cb) => ipcRenderer.on('led', (_e, payload) => cb(payload)),
   onStatus: (cb) => ipcRenderer.on('status', (_e, payload) => cb(payload)),
   onProfileChanged: (cb) => ipcRenderer.on('profile:changed', (_e, payload) => cb(payload)),
 

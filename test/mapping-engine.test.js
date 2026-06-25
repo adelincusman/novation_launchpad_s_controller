@@ -156,6 +156,18 @@ describe('animation mode', () => {
     expect(applySpy).toHaveBeenCalled();
   });
 
+  it('does not route a bound pad action while animating', () => {
+    const device = fakeDevice();
+    const probe = { idleColor: () => ({ r: 0, g: 0 }), onPress: vi.fn(), onRelease: vi.fn() };
+    const profiles = { getActive: () => ({ name: 'P', bindings: { 'grid:0,0': { type: 'probe', params: {} } } }), cycle: () => {}, setActive: () => {} };
+    const animations = { get: () => anim };
+    const engine = new MappingEngine(device, { probe }, profiles, {}, {}, animations, neverSleep);
+    engine.playAnimation(anim);
+    device.emit('press', { type: 'grid', x: 0, y: 0 });
+    expect(probe.onPress).not.toHaveBeenCalled(); // guard suppressed routing
+    expect(engine.animation).toBeNull();
+  });
+
   it('playAnimation is a no-op for an empty animation', () => {
     const { device, engine } = build();
     engine.playAnimation({ name: 'empty', loop: false, frames: [] });

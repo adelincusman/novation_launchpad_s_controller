@@ -1,12 +1,14 @@
 // src/main/mapping-engine.js
 const { eventToKey, parseKey } = require('../shared/pad-key');
+const sleep = require('./sleep');
 
 class MappingEngine {
-  constructor(device, registry, profiles, executor) {
+  constructor(device, registry, profiles, executor, launcher) {
     this.device = device;
     this.registry = registry;
     this.profiles = profiles;
     this.executor = executor;
+    this.launcher = launcher;
     this.state = new Map(); // padKey -> per-pad state object
     this.activeProfile = null; // cached; refreshed by applyProfile()
     device.on('press', (ev) => this._handle(ev, 'onPress'));
@@ -29,6 +31,8 @@ class MappingEngine {
       executor: this.executor,
       profiles: this.profiles,
       engine: this,
+      launcher: this.launcher,
+      sleep,
     };
   }
 

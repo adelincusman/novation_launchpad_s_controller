@@ -29,6 +29,18 @@ describe('AnimationLibrary', () => {
     expect(hasCell(anim, (c) => c.r === 3 && c.g === 0)).toBe(true); // red peaks
   });
 
+  it('vumeter has a sharp bass kick, not a gentle wave', () => {
+    const anim = library.get('vumeter');
+    const colHeight = (fr, x) => fr.grid.filter((c, i) => i % 8 === x && (c.r || c.g)).length;
+    let maxJump = 0;
+    for (let i = 0; i < anim.frames.length; i++) {
+      const a = colHeight(anim.frames[i], 0);
+      const b = colHeight(anim.frames[(i + 1) % anim.frames.length], 0);
+      maxJump = Math.max(maxJump, Math.abs(a - b));
+    }
+    expect(maxJump).toBeGreaterThanOrEqual(4); // a kick transient, not a smooth sine
+  });
+
   it.each(NAMES)('produces a well-formed animation: %s', (name) => {
     const anim = library.get(name);
     expect(anim.name).toBe(name);

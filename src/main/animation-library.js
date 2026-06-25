@@ -76,17 +76,40 @@ function raindrop() {
   return { name: 'raindrop', version: 1, loop: true, frames };
 }
 
-// Audio VU meter: per-column bars dancing via phase-shifted sine, coloured
-// green (low) -> amber (mid) -> red (peak) from the bottom up.
+// Audio VU meter driven like a real rock track: a punchy bass KICK on the
+// downbeats (columns 0-2 snap high then decay), a snare backbeat punching the
+// mids, treble shimmer on the right, over a rock EQ baseline (bass up, mids
+// scooped, presence up). Columns map low->high frequency, left->right.
 function vumeter() {
-  const FRAMES = 18;
+  const FRAMES = 32;                          // ~2.5s loop at 80ms/frame
+  const eqBase = [4, 4, 2, 2, 2, 3, 4, 3];    // rock EQ curve per column
+  const kicks = [0, 16];                      // bass downbeats (cols 0-2)
+  const snares = [8, 24];                     // backbeat (mids, cols 3-5)
+  const noise = (n) => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
+  const sinceNearest = (f, beats) => beats.reduce((m, b) => Math.min(m, (f - b + FRAMES) % FRAMES), FRAMES);
+
   const frames = [];
   for (let f = 0; f < FRAMES; f++) {
     const grid = blankGrid();
-    const phase = (f / FRAMES) * Math.PI * 2; // full cycle => seamless loop
     for (let x = 0; x < 8; x++) {
-      const raw = 4 + 3.4 * Math.sin(phase + x * 0.7);
-      const height = Math.max(1, Math.min(8, Math.round(raw)));
+      let h = eqBase[x];
+
+      // bass kick: sharp attack on the beat, ~5-frame decay
+      if (x <= 2) {
+        const env = Math.max(0, 1 - sinceNearest(f, kicks) / 5);
+        h += env * (x === 0 ? 5 : x === 1 ? 4 : 2);
+      }
+      // snare punches the mids on the backbeat
+      if (x >= 3 && x <= 5) {
+        const env = Math.max(0, 1 - sinceNearest(f, snares) / 3);
+        h += env * 3;
+      }
+      // treble / presence shimmer (fast jitter)
+      if (x >= 5) h += noise(f * 2.3 + x * 7) * 3;
+      // subtle constant movement so nothing sits perfectly still
+      h += Math.sin(f * 0.7 + x * 1.3) * 0.6;
+
+      const height = Math.max(0, Math.min(8, Math.round(h)));
       for (let level = 0; level < height; level++) {
         const y = 7 - level; // fill from the bottom row up
         let color;
@@ -96,7 +119,7 @@ function vumeter() {
         grid[y * 8 + x] = color;
       }
     }
-    frames.push({ grid, durationMs: 90 });
+    frames.push({ grid, durationMs: 80 });
   }
   return { name: 'vumeter', version: 1, loop: true, frames };
 }

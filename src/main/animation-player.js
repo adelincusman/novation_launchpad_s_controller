@@ -7,7 +7,8 @@ class AnimationPlayer {
 
   _paint(grid) {
     for (let i = 0; i < 64; i++) {
-      this.device.setPad(i % 8, Math.floor(i / 8), grid[i]);
+      const color = grid[i] || { r: 0, g: 0 };
+      this.device.setPad(i % 8, Math.floor(i / 8), color);
     }
   }
 

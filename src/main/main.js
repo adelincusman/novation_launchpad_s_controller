@@ -176,7 +176,7 @@ function registerIpc() {
   });
   ipcMain.handle('animation:delete', (_e, name) => {
     if (!animations) return [];
-    animations.store.delete(name);
+    try { animations.store.delete(name); } catch (e) { return { error: e.message }; }
     return animations.store.list();
   });
 }

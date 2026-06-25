@@ -66,4 +66,18 @@ describe('AnimationPlayer', () => {
     expect(device.setPad).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
+
+  it('paints OFF for missing cells in a short grid, does not throw', async () => {
+    const device = fakeDevice();
+    const sleep = vi.fn().mockResolvedValue(undefined);
+    const player = new AnimationPlayer(device, sleep);
+    // grid has only 1 entry; the remaining 63 cells should be painted as OFF
+    const shortFrame = { grid: [{ r: 3, g: 0 }], durationMs: 5 };
+    await player.play({ loop: false, frames: [shortFrame] });
+    expect(device.setPad).toHaveBeenCalledTimes(64);
+    // cell 0 uses the provided color
+    expect(device.setPad).toHaveBeenCalledWith(0, 0, { r: 3, g: 0 });
+    // a high-index missing cell is painted OFF
+    expect(device.setPad).toHaveBeenCalledWith(7, 7, { r: 0, g: 0 });
+  });
 });

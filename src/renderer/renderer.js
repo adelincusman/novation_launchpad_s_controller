@@ -407,5 +407,9 @@ $('anim-save').addEventListener('click', async () => {
 $('anim-delete').addEventListener('click', async () => {
   const name = $('anim-name').value.trim();
   if (!name) return;
-  if (await uiConfirm(`Ștergi animația ${name}?`)) { await window.api.deleteAnimation(name); await refreshAnimations(); }
+  if (await uiConfirm(`Ștergi animația ${name}?`)) {
+    const result = await window.api.deleteAnimation(name);
+    if (result && result.error) { await uiAlert(result.error); return; }
+    await refreshAnimations();
+  }
 });

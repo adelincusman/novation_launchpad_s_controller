@@ -183,4 +183,13 @@ describe('animation mode', () => {
     engine.playAnimation(anim);
     expect(stopSpy).toHaveBeenCalled();
   });
+
+  it('applyProfile stops a running animation (profile switch / reconnect)', () => {
+    const { engine } = build();
+    engine.playAnimation(anim);
+    const stopSpy = vi.spyOn(engine.animation, 'stop');
+    engine.applyProfile();
+    expect(stopSpy).toHaveBeenCalled();
+    expect(engine.animation).toBeNull();
+  });
 });

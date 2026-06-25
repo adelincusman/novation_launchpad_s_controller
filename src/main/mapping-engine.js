@@ -42,6 +42,7 @@ class MappingEngine {
   }
 
   applyProfile() {
+    if (this.animation) { this.animation.stop(); this.animation = null; }
     this.device.reset();
     this.state.clear();
     this.activeProfile = this.profiles.getActive(); // cache once
@@ -91,7 +92,11 @@ class MappingEngine {
     if (this.animation) this.animation.stop();
     this.device.reset();
     this.animation = new AnimationPlayer(this.device, this.sleep);
-    this.animation.play(animation, () => this._onAnimationDone());
+    this.animation.play(animation, () => this._onAnimationDone())
+      .catch((e) => {
+        console.warn(`[MappingEngine] animation failed: ${e && e.message}`);
+        if (this.animation) { this.animation = null; this.applyProfile(); }
+      });
   }
 
   _onAnimationDone() {

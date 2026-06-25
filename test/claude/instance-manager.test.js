@@ -16,6 +16,26 @@ describe('ClaudeInstanceManager.buildLaunchCommand', () => {
     expect(cmd).toContain('claude --model opus');  // the command
     expect(cmd.toLowerCase()).toContain('api');    // label in title
   });
+
+  it('cmd terminal sets both env vars and runs claude without a broken quote', () => {
+    const m = new ClaudeInstanceManager('C:\\state', fakeRunner());
+    const cmd = m.buildLaunchCommand({ id: 'grid-0-0', dir: 'D:\\proj', args: '', label: 'x', terminalCmd: 'cmd' });
+    expect(cmd).toContain('cmd /k');
+    expect(cmd).toContain('CLAUDE_DEV_INSTANCE_ID=grid-0-0');
+    expect(cmd).toContain('CLAUDE_DEV_STATE_DIR=C:\\state');
+    expect(cmd).toContain('cd /d D:\\proj');
+    expect(cmd).toContain('claude');
+    expect(cmd).not.toContain('cd /d "'); // dir must NOT be re-quoted (would close /k arg)
+  });
+
+  it('wt terminal sets both env vars and runs claude', () => {
+    const m = new ClaudeInstanceManager('C:\\state', fakeRunner());
+    const cmd = m.buildLaunchCommand({ id: 'grid-0-0', dir: 'D:\\proj', args: '--continue', label: 'x', terminalCmd: 'wt' });
+    expect(cmd).toContain('wt new-tab');
+    expect(cmd).toContain('CLAUDE_DEV_INSTANCE_ID');
+    expect(cmd).toContain('CLAUDE_DEV_STATE_DIR');
+    expect(cmd).toContain('claude --continue');
+  });
 });
 
 describe('ClaudeInstanceManager.buildFocusCommand', () => {

@@ -539,7 +539,8 @@ class ClaudeInstanceManager {
       `Set-Location -Path '${dir}';` +
       `${claude}`;
     if (term === 'cmd') {
-      return `start "" cmd /k "title ${title} && set CLAUDE_DEV_INSTANCE_ID=${id}&& set CLAUDE_DEV_STATE_DIR=${this.stateDir}&& cd /d "${dir}" && ${claude}"`;
+      // `set "VAR=val"` form + unquoted dir so the inner `"` does not close the /k arg.
+      return `start "" cmd /k "title ${title} && set "CLAUDE_DEV_INSTANCE_ID=${id}" && set "CLAUDE_DEV_STATE_DIR=${this.stateDir}" && cd /d ${dir} && ${claude}"`;
     }
     if (term === 'wt') {
       return `wt new-tab --title "${title}" -d "${dir}" powershell -NoExit -Command "${ps}"`;

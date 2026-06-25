@@ -389,6 +389,8 @@ $('anim-edit').addEventListener('change', (e) => {
   $('anim-editor').hidden = !e.target.checked;
   if (e.target.checked) renderAnimGrid();
 });
+// editorul de animație e activ implicit: sincronizează starea la pornire
+if ($('anim-edit').checked) { $('anim-editor').hidden = false; renderAnimGrid(); }
 $('anim-frame-add').addEventListener('click', () => { saveDuration(); const g = blankAnimGrid(); g.durationMs = 100; animFrames.splice(animFrameIdx + 1, 0, g); animFrameIdx++; renderAnimGrid(); });
 $('anim-frame-del').addEventListener('click', () => { if (animFrames.length <= 1) return; animFrames.splice(animFrameIdx, 1); animFrameIdx = Math.max(0, animFrameIdx - 1); renderAnimGrid(); });
 $('anim-frame-left').addEventListener('click', () => { if (animFrameIdx === 0) return; saveDuration(); [animFrames[animFrameIdx - 1], animFrames[animFrameIdx]] = [animFrames[animFrameIdx], animFrames[animFrameIdx - 1]]; animFrameIdx--; renderAnimGrid(); });

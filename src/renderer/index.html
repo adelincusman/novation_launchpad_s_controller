@@ -3,69 +3,125 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+  <link rel="icon" href="icon.png" />
   <title>Launchpad S Control</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header>
-    <h1>Launchpad S Control</h1>
-    <span id="status" class="status disconnected">Deconectat</span>
-    <div id="profile-bar">
-      <select id="profile-select"></select>
-      <button id="profile-new">Nou</button>
-      <button id="profile-rename">Redenumește</button>
-      <button id="profile-duplicate">Duplică</button>
-      <button id="profile-delete">Șterge</button>
-      <label><input type="checkbox" id="edit-mode"> Editare mapare</label>
-    </div>
-  </header>
-  <main id="app">Se incarca...</main>
-  <aside id="inspector" hidden>
-    <h2>Pad: <span id="insp-key">—</span></h2>
-    <label>Tip acțiune
-      <select id="insp-type">
-        <option value="">(gol)</option>
-        <option value="staticColor">staticColor</option>
-        <option value="toggle">toggle</option>
-        <option value="momentary">momentary</option>
-        <option value="sendKey">sendKey</option>
-        <option value="switchProfile">switchProfile</option>
-        <option value="launch">launch</option>
-        <option value="typeText">typeText</option>
-        <option value="runMacro">runMacro</option>
-        <option value="playAnimation">playAnimation</option>
-      </select>
-    </label>
-    <div id="insp-params"></div>
-    <button id="insp-apply">Aplică</button>
-    <button id="insp-clear">Șterge maparea</button>
-  </aside>
-  <aside id="anim-panel">
-    <h2>Animații</h2>
-    <select id="anim-list" size="6"></select>
-    <div>
-      <button id="anim-play">Play</button>
-      <button id="anim-stop">Stop</button>
-      <span id="anim-status"></span>
-    </div>
-    <hr>
-    <label><input type="checkbox" id="anim-edit"> Editor animație</label>
-    <div id="anim-editor" hidden>
-      <label>Nume <input id="anim-name"></label>
-      <label><input type="checkbox" id="anim-loop"> loop</label>
-      <div id="anim-grid"></div>
-      <div id="anim-frames"></div>
-      <label>durată (ms) <input id="anim-duration" type="number" value="100"></label>
-      <div>
-        <button id="anim-frame-add">+ Cadru</button>
-        <button id="anim-frame-del">Șterge cadru</button>
-        <button id="anim-frame-left">◀</button>
-        <button id="anim-frame-right">▶</button>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span class="brand-text">
+          <span class="brand-title">Launchpad&nbsp;S</span>
+          <span class="brand-sub">Control Surface</span>
+        </span>
       </div>
-      <button id="anim-save">Salvează</button>
-      <button id="anim-delete">Șterge animația</button>
+
+      <span id="status" class="status disconnected">Deconectat</span>
+
+      <span class="spacer"></span>
+
+      <div id="profile-bar">
+        <span class="field-label">Profil</span>
+        <select id="profile-select"></select>
+        <div class="btn-group">
+          <button id="profile-new" class="ui-btn">Nou</button>
+          <button id="profile-rename" class="ui-btn">Redenumește</button>
+          <button id="profile-duplicate" class="ui-btn">Duplică</button>
+          <button id="profile-delete" class="ui-btn danger">Șterge</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="edit-mode"> Editare mapare</label>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="board-stage">
+        <div class="device">
+          <div class="device-bezel">
+            <main id="app">Se încarcă…</main>
+            <span class="device-brand">LAUNCHPAD&nbsp;S</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section id="inspector" class="panel" hidden>
+          <header class="panel-head">
+            <h2>Inspector</h2>
+            <span class="pad-tag">PAD&nbsp;<span id="insp-key">—</span></span>
+          </header>
+          <div class="panel-body">
+            <label class="field">
+              <span class="field-label">Tip acțiune</span>
+              <select id="insp-type">
+                <option value="">(gol)</option>
+                <option value="staticColor">staticColor</option>
+                <option value="toggle">toggle</option>
+                <option value="momentary">momentary</option>
+                <option value="sendKey">sendKey</option>
+                <option value="switchProfile">switchProfile</option>
+                <option value="launch">launch</option>
+                <option value="typeText">typeText</option>
+                <option value="runMacro">runMacro</option>
+                <option value="playAnimation">playAnimation</option>
+              </select>
+            </label>
+            <div id="insp-params"></div>
+            <div class="panel-actions">
+              <button id="insp-apply" class="ui-btn primary">Aplică</button>
+              <button id="insp-clear" class="ui-btn ghost danger">Șterge maparea</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="anim-panel" class="panel">
+          <header class="panel-head">
+            <h2>Animații</h2>
+            <span id="anim-status" class="anim-status"></span>
+          </header>
+          <div class="panel-body">
+            <select id="anim-list" size="4"></select>
+            <div class="row-actions">
+              <button id="anim-play" class="ui-btn primary">▶ Play</button>
+              <button id="anim-stop" class="ui-btn">■ Stop</button>
+            </div>
+            <label class="switch"><input type="checkbox" id="anim-edit" checked> Editor animație</label>
+
+            <div id="anim-editor">
+              <div class="field-row">
+                <label class="field grow">
+                  <span class="field-label">Nume</span>
+                  <input id="anim-name" placeholder="Animația mea">
+                </label>
+                <label class="switch"><input type="checkbox" id="anim-loop"> Loop</label>
+              </div>
+
+              <div id="anim-grid"></div>
+              <div id="anim-frames"></div>
+
+              <label class="field">
+                <span class="field-label">Durată cadru (ms)</span>
+                <input id="anim-duration" type="number" value="100">
+              </label>
+
+              <div class="frame-toolbar">
+                <button id="anim-frame-add" class="ui-btn">+ Cadru</button>
+                <button id="anim-frame-del" class="ui-btn">Șterge cadru</button>
+                <button id="anim-frame-left" class="ui-btn icon">◀</button>
+                <button id="anim-frame-right" class="ui-btn icon">▶</button>
+              </div>
+
+              <div class="panel-actions">
+                <button id="anim-save" class="ui-btn primary">Salvează</button>
+                <button id="anim-delete" class="ui-btn ghost danger">Șterge animația</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
     </div>
-  </aside>
+  </div>
   <script src="renderer.js"></script>
 </body>
 </html>

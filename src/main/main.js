@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const MidiService = require('./midi-service');
@@ -26,9 +26,14 @@ function send(channel, payload) {
 }
 
 function createWindow() {
+  Menu.setApplicationMenu(null); // dedicated-app look: no default File/Edit/View menu
   mainWindow = new BrowserWindow({
-    width: 900,
-    height: 700,
+    width: 1240,
+    height: 880,
+    minWidth: 1040,
+    minHeight: 720,
+    backgroundColor: '#0c0d10',
+    icon: path.join(__dirname, '..', 'renderer', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

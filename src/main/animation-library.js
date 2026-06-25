@@ -1,5 +1,3 @@
-const OFF = { r: 0, g: 0 };
-
 function blankGrid() {
   return Array.from({ length: 64 }, () => ({ r: 0, g: 0 }));
 }
@@ -64,6 +62,3 @@ module.exports = {
   list: () => Object.keys(GENERATORS).sort(),
   get: (name) => (GENERATORS[name] ? GENERATORS[name]() : null),
 };
-
-// OFF is exported implicitly via blankGrid; kept as a named const for clarity.
-void OFF;

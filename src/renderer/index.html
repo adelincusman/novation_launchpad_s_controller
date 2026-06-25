@@ -33,11 +33,38 @@
         <option value="launch">launch</option>
         <option value="typeText">typeText</option>
         <option value="runMacro">runMacro</option>
+        <option value="playAnimation">playAnimation</option>
       </select>
     </label>
     <div id="insp-params"></div>
     <button id="insp-apply">Aplică</button>
     <button id="insp-clear">Șterge maparea</button>
+  </aside>
+  <aside id="anim-panel">
+    <h2>Animații</h2>
+    <select id="anim-list" size="6"></select>
+    <div>
+      <button id="anim-play">Play</button>
+      <button id="anim-stop">Stop</button>
+      <span id="anim-status"></span>
+    </div>
+    <hr>
+    <label><input type="checkbox" id="anim-edit"> Editor animație</label>
+    <div id="anim-editor" hidden>
+      <label>Nume <input id="anim-name"></label>
+      <label><input type="checkbox" id="anim-loop"> loop</label>
+      <div id="anim-grid"></div>
+      <div id="anim-frames"></div>
+      <label>durată (ms) <input id="anim-duration" type="number" value="100"></label>
+      <div>
+        <button id="anim-frame-add">+ Cadru</button>
+        <button id="anim-frame-del">Șterge cadru</button>
+        <button id="anim-frame-left">◀</button>
+        <button id="anim-frame-right">▶</button>
+      </div>
+      <button id="anim-save">Salvează</button>
+      <button id="anim-delete">Șterge animația</button>
+    </div>
   </aside>
   <script src="renderer.js"></script>
 </body>

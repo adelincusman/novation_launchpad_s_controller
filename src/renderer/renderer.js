@@ -239,6 +239,7 @@ function renderParams(type, params = {}) {
   else if (type === 'launch') box.innerHTML = `<label>target <input id='p-target' value='${(params.target || '').replace(/'/g, '&#39;')}'></label>` + colorSelect('color', params.color);
   else if (type === 'typeText') box.innerHTML = `<label>text <textarea id='p-text' rows='3'>${(params.text || '').replace(/</g, '&lt;')}</textarea></label>` + colorSelect('color', params.color);
   else if (type === 'runMacro') { box.innerHTML = ''; renderMacroEditor(box, params); }
+  else if (type === 'playAnimation') box.innerHTML = `<label>animație <input id='p-animation' value='${(params.animation || '').replace(/'/g, '&#39;')}'></label>` + colorSelect('color', params.color);
   else box.innerHTML = '';
 }
 $('insp-type').addEventListener('change', (e) => renderParams(e.target.value));
@@ -297,6 +298,7 @@ function collectParams(type) {
   if (type === 'launch') return { target: $('p-target').value, color: colorOf('color') };
   if (type === 'typeText') return { text: $('p-text').value, color: colorOf('color') };
   if (type === 'runMacro') return { steps: collectMacroSteps(), activeColor: colorOf('activeColor'), color: colorOf('color') };
+  if (type === 'playAnimation') return { animation: $('p-animation').value, color: colorOf('color') };
   return {};
 }
 
@@ -323,3 +325,87 @@ window.__selectPad = selectPad;
 window.__isEditMode = () => editMode;
 
 refreshProfiles();
+
+// ── Animation panel ───────────────────────────────────────────────────────────
+
+async function refreshAnimations() {
+  const { builtin, custom } = await window.api.listAnimations();
+  const sel = $('anim-list');
+  const opt = (n, tag) => `<option value='${n}'>${n} ${tag}</option>`;
+  sel.innerHTML = custom.map((n) => opt(n, '(custom)')).join('') + builtin.map((n) => opt(n, '')).join('');
+}
+$('anim-play').addEventListener('click', async () => {
+  const name = $('anim-list').value;
+  if (!name) return;
+  const ok = await window.api.playAnimation(name);
+  $('anim-status').textContent = ok ? `rulează: ${name}` : 'necunoscut';
+});
+$('anim-stop').addEventListener('click', async () => {
+  await window.api.stopAnimation();
+  $('anim-status').textContent = '';
+});
+refreshAnimations();
+
+// ── Frame editor ──────────────────────────────────────────────────────────────
+
+const ANIM_PALETTE = [ { r: 0, g: 0 }, { r: 3, g: 0 }, { r: 0, g: 3 }, { r: 3, g: 3 }, { r: 2, g: 3 } ];
+let animFrames = [blankAnimGrid()];
+let animFrameIdx = 0;
+
+function blankAnimGrid() { return Array.from({ length: 64 }, () => ({ r: 0, g: 0 })); }
+function colorKey(c) { return `${c.r},${c.g}`; }
+function cssForColor(c) {
+  if (c.r === 0 && c.g === 0) return '#2a2a2e';
+  if (c.g === 0) return `rgb(${60 + c.r * 65},0,0)`;
+  if (c.r === 0) return `rgb(0,${60 + c.g * 65},0)`;
+  return `rgb(${60 + c.r * 65},${60 + c.g * 65},0)`;
+}
+function nextColor(c) {
+  const i = ANIM_PALETTE.findIndex((p) => colorKey(p) === colorKey(c));
+  return ANIM_PALETTE[(i + 1) % ANIM_PALETTE.length];
+}
+function renderAnimGrid() {
+  const host = $('anim-grid');
+  host.innerHTML = '';
+  const grid = animFrames[animFrameIdx];
+  for (let i = 0; i < 64; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'anim-cell';
+    cell.style.background = cssForColor(grid[i]);
+    cell.addEventListener('click', () => { grid[i] = nextColor(grid[i]); cell.style.background = cssForColor(grid[i]); });
+    host.appendChild(cell);
+  }
+  $('anim-duration').value = animFrames[animFrameIdx].durationMs || 100;
+  renderFrameStrip();
+}
+function renderFrameStrip() {
+  const strip = $('anim-frames');
+  strip.innerHTML = animFrames.map((f, i) => `<button class='frame-thumb ${i === animFrameIdx ? 'sel' : ''}' data-i='${i}'>${i + 1}</button>`).join('');
+  strip.querySelectorAll('.frame-thumb').forEach((b) => b.addEventListener('click', () => { saveDuration(); animFrameIdx = Number(b.dataset.i); renderAnimGrid(); }));
+}
+function saveDuration() { animFrames[animFrameIdx].durationMs = Number($('anim-duration').value) || 100; }
+
+$('anim-edit').addEventListener('change', (e) => {
+  $('anim-editor').hidden = !e.target.checked;
+  if (e.target.checked) renderAnimGrid();
+});
+$('anim-frame-add').addEventListener('click', () => { saveDuration(); const g = blankAnimGrid(); g.durationMs = 100; animFrames.splice(animFrameIdx + 1, 0, g); animFrameIdx++; renderAnimGrid(); });
+$('anim-frame-del').addEventListener('click', () => { if (animFrames.length <= 1) return; animFrames.splice(animFrameIdx, 1); animFrameIdx = Math.max(0, animFrameIdx - 1); renderAnimGrid(); });
+$('anim-frame-left').addEventListener('click', () => { if (animFrameIdx === 0) return; saveDuration(); [animFrames[animFrameIdx - 1], animFrames[animFrameIdx]] = [animFrames[animFrameIdx], animFrames[animFrameIdx - 1]]; animFrameIdx--; renderAnimGrid(); });
+$('anim-frame-right').addEventListener('click', () => { if (animFrameIdx >= animFrames.length - 1) return; saveDuration(); [animFrames[animFrameIdx + 1], animFrames[animFrameIdx]] = [animFrames[animFrameIdx], animFrames[animFrameIdx + 1]]; animFrameIdx++; renderAnimGrid(); });
+
+$('anim-save').addEventListener('click', async () => {
+  saveDuration();
+  const name = $('anim-name').value.trim();
+  if (!name) { await uiAlert('Nume gol'); return; }
+  const frames = animFrames.map((g) => ({ grid: g.map((c) => ({ r: c.r, g: c.g })), durationMs: g.durationMs || 100 }));
+  const animation = { name, version: 1, loop: $('anim-loop').checked, frames };
+  const result = await window.api.saveAnimation(animation);
+  if (result && result.error) { await uiAlert(result.error); return; }
+  await refreshAnimations();
+});
+$('anim-delete').addEventListener('click', async () => {
+  const name = $('anim-name').value.trim();
+  if (!name) return;
+  if (await uiConfirm(`Ștergi animația ${name}?`)) { await window.api.deleteAnimation(name); await refreshAnimations(); }
+});

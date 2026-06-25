@@ -46,3 +46,13 @@ header { flex-wrap: wrap; }
 .macro-step .step-value { flex: 1 1 auto; min-width: 0; }
 .macro-step button { flex: 0 0 auto; padding: 2px 6px; }
 #insp-params textarea { width: 100%; box-sizing: border-box; }
+
+/* Animation panel */
+#anim-panel { position: fixed; right: 0; bottom: 0; width: 240px; background: #1c1c1c; color: #eee; padding: 12px; box-sizing: border-box; max-height: 60%; overflow: auto; }
+#anim-panel h2 { font-size: 14px; }
+#anim-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; margin: 8px 0; }
+.anim-cell { width: 100%; aspect-ratio: 1; border-radius: 3px; cursor: pointer; }
+#anim-frames { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.frame-thumb { padding: 2px 8px; cursor: pointer; }
+.frame-thumb.sel { outline: 2px solid #fff; }
+#anim-panel button { margin: 2px; cursor: pointer; }

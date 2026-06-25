@@ -49,8 +49,10 @@ Tot codul nou stă în main process, peste `ActionRegistry`. `ctx` capătă un c
 ### `SystemLauncher` (modul nou, `src/main/system-launcher.js`)
 - `constructor(shell)` — Electron `shell` injectat (mock-uibil în teste).
 - `async open(target)`:
-  - dacă `target` se potrivește cu `^[a-zA-Z][a-zA-Z0-9+.-]*:` (schemă URL, ex.
-    `https:`, `mailto:`, `spotify:`) → `await shell.openExternal(target)`;
+  - dacă `target` se potrivește cu `^[a-zA-Z][a-zA-Z0-9+.-]+:` (schemă URL cu
+    minim 2 caractere înainte de `:`, ex. `https:`, `mailto:`, `spotify:`) →
+    `await shell.openExternal(target)`. Nota: `+` (nu `*`) e intenționat — exclude
+    drive letters Windows cu o singură literă (`C:\...`), care sunt căi locale;
   - altfel → `const err = await shell.openPath(target)` (deschide fișier/folder/app
     local); dacă `err` e un string ne-gol, e logat ca avertisment.
   - Orice excepție e prinsă și logată; nu aruncă.

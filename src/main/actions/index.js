@@ -6,5 +6,6 @@ const switchProfile = require('./switch-profile');
 const launch = require('./launch');
 const typeText = require('./type-text');
 const runMacro = require('./run-macro');
+const playAnimation = require('./play-animation');
 
-module.exports = { staticColor, toggle, momentary, sendKey, switchProfile, launch, typeText, runMacro };
+module.exports = { staticColor, toggle, momentary, sendKey, switchProfile, launch, typeText, runMacro, playAnimation };

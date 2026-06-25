@@ -7,6 +7,8 @@ const MappingEngine = require('./mapping-engine');
 const ProfileManager = require('./profile-manager');
 const ActionExecutor = require('./action-executor');
 const SystemLauncher = require('./system-launcher');
+const AnimationLibrary = require('./animation-library');
+const AnimationStore = require('./animation-store');
 const registry = require('./actions');
 const { keyboard, Key } = require('@nut-tree-fork/nut-js');
 
@@ -15,6 +17,7 @@ let midi = null;
 let device = null;
 let engine = null;
 let profiles = null;
+let animations = null;
 
 function send(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -43,7 +46,16 @@ function setupDevice() {
   profiles.init();
   const executor = new ActionExecutor(Object.assign(keyboard, { Key }));
   const launcher = new SystemLauncher(shell);
-  engine = new MappingEngine(device, registry, profiles, executor, launcher);
+  const animationStore = new AnimationStore(path.join(app.getPath('userData'), 'animations'));
+  animations = {
+    get: (name) => {
+      try { return animationStore.load(name); } catch (e) { /* not a custom one */ }
+      return AnimationLibrary.get(name);
+    },
+    listAll: () => ({ builtin: AnimationLibrary.list(), custom: animationStore.list() }),
+    store: animationStore,
+  };
+  engine = new MappingEngine(device, registry, profiles, executor, launcher, animations);
 
   // Wrap engine.cycle so hardware profile switches notify the renderer.
   const originalCycle = engine.cycle.bind(engine);
@@ -146,6 +158,26 @@ function registerIpc() {
     profiles.save(p);
     engine.applyProfile();
     return p;
+  });
+
+  ipcMain.handle('animation:list', () => (animations ? animations.listAll() : { builtin: [], custom: [] }));
+  ipcMain.handle('animation:play', (_e, name) => {
+    if (!engine) return false;
+    const a = animations.get(name);
+    if (!a) return false;
+    engine.playAnimation(a);
+    return true;
+  });
+  ipcMain.handle('animation:stop', () => { if (engine) engine.stopAnimation(); });
+  ipcMain.handle('animation:save', (_e, animation) => {
+    if (!animations) return { error: 'not ready' };
+    try { animations.store.save(animation); } catch (e) { return { error: e.message }; }
+    return animations.store.list();
+  });
+  ipcMain.handle('animation:delete', (_e, name) => {
+    if (!animations) return [];
+    animations.store.delete(name);
+    return animations.store.list();
   });
 }
 

@@ -16,4 +16,9 @@ contextBridge.exposeInMainWorld('api', {
   deleteProfile: (name) => ipcRenderer.invoke('profile:delete', name),
   setMapping: (key, binding) => ipcRenderer.invoke('mapping:set', key, binding),
   deleteMapping: (key) => ipcRenderer.invoke('mapping:delete', key),
+  listAnimations: () => ipcRenderer.invoke('animation:list'),
+  playAnimation: (name) => ipcRenderer.invoke('animation:play', name),
+  stopAnimation: () => ipcRenderer.invoke('animation:stop'),
+  saveAnimation: (animation) => ipcRenderer.invoke('animation:save', animation),
+  deleteAnimation: (name) => ipcRenderer.invoke('animation:delete', name),
 });

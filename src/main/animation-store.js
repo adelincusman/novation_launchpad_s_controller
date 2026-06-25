@@ -40,6 +40,7 @@ class AnimationStore {
   }
 
   load(name) {
+    validateName(name);
     return JSON.parse(fs.readFileSync(this._file(name), 'utf8'));
   }
 
@@ -50,6 +51,7 @@ class AnimationStore {
   }
 
   delete(name) {
+    validateName(name);
     fs.rmSync(this._file(name), { force: true });
   }
 }

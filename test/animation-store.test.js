@@ -39,4 +39,20 @@ describe('AnimationStore', () => {
     expect(() => store.save(anim('a/b'))).toThrow();
     expect(() => store.save(anim(''))).toThrow();
   });
+
+  it('rejects traversal names on load and delete', () => {
+    const store = new AnimationStore(dir);
+    expect(() => store.load('../evil')).toThrow();
+    expect(() => store.delete('a\\b')).toThrow();
+  });
+
+  it('load throws for a missing animation', () => {
+    const store = new AnimationStore(dir);
+    expect(() => store.load('Nope')).toThrow();
+  });
+
+  it('delete is a no-op for an absent animation', () => {
+    const store = new AnimationStore(dir);
+    expect(() => store.delete('Nope')).not.toThrow();
+  });
 });

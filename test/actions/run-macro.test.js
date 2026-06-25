@@ -1,16 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('../../src/main/sleep.js', () => ({ default: vi.fn().mockResolvedValue(undefined) }));
-import sleep from '../../src/main/sleep.js';
 import registry from '../../src/main/actions/index.js';
 
 const ACTIVE = { r: 3, g: 3 };
 const IDLE = { r: 0, g: 3 };
 
+// sleep is injected via ctx (like executor/launcher), so no module mocking is
+// needed and the codebase stays CommonJS.
 function makeCtx(steps, state = {}) {
   return {
     setLed: vi.fn(),
     executor: { tapKey: vi.fn().mockResolvedValue(undefined), typeText: vi.fn().mockResolvedValue(undefined) },
+    sleep: vi.fn().mockResolvedValue(undefined),
     state,
     params: { steps, activeColor: ACTIVE, color: IDLE },
   };
@@ -32,7 +32,7 @@ describe('runMacro', () => {
     await registry.runMacro.onPress(ctx);
     expect(ctx.executor.tapKey).toHaveBeenCalledWith('Ctrl+C');
     expect(ctx.executor.typeText).toHaveBeenCalledWith('hi');
-    expect(sleep).toHaveBeenCalledWith(50);
+    expect(ctx.sleep).toHaveBeenCalledWith(50);
   });
 
   it('lights activeColor at start and idle color at end', async () => {

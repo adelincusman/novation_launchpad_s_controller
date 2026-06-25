@@ -508,7 +508,7 @@ git commit -m "feat: runMacro action handler with re-entrancy guard"
 
 **Interfaces:**
 - Consumes: existing `MappingEngine(device, registry, profiles, executor)`.
-- Produces: `MappingEngine(device, registry, profiles, executor, launcher)` — `launcher` stored and exposed in `ctx.launcher` from `_ctx`. All other behavior unchanged.
+- Produces: `MappingEngine(device, registry, profiles, executor, launcher)` — `launcher` stored and exposed in `ctx.launcher` from `_ctx`. The engine also exposes `sleep` (required from `../sleep`) in `ctx.sleep` so `runMacro` can `await ctx.sleep(ms)` (the macro handler takes sleep via ctx, not a module import — keeps the codebase CommonJS and avoids module-mock issues). All other behavior unchanged.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -539,7 +539,13 @@ Expected: FAIL — `captured.launcher` is `undefined` (engine doesn't pass it ye
 
 - [ ] **Step 3: Implement**
 
-In `src/main/mapping-engine.js`, change the constructor signature and store the launcher:
+At the top of `src/main/mapping-engine.js`, add the sleep require (next to the existing pad-key require):
+
+```javascript
+const sleep = require('../sleep');
+```
+
+Change the constructor signature and store the launcher:
 
 ```javascript
   constructor(device, registry, profiles, executor, launcher) {
@@ -555,7 +561,7 @@ In `src/main/mapping-engine.js`, change the constructor signature and store the 
   }
 ```
 
-And in `_ctx`, add `launcher`:
+And in `_ctx`, add `launcher` and `sleep`:
 
 ```javascript
   _ctx(key, binding) {
@@ -568,6 +574,7 @@ And in `_ctx`, add `launcher`:
       profiles: this.profiles,
       engine: this,
       launcher: this.launcher,
+      sleep,
     };
   }
 ```

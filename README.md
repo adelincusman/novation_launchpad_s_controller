@@ -34,6 +34,33 @@ La prima pornire se creează automat un profil `Default`.
 | `momentary` | LED aprins (culoare activă) cât tasta e ținută; stins la eliberare. |
 | `sendKey` | Trimite un keystroke (ex. `F5`, `Ctrl+C`) prin nut.js și aprinde LED-ul. |
 | `switchProfile` | Comută la profilul următor/anterior (`next`/`prev`). |
+| `launch` | Deschide un fișier, dosar sau URL (`https://…`, `mailto:…`) prin Electron `shell`. Nu execută comenzi shell arbitrare. |
+| `typeText` | Tastează un text predefinit în fereastra activă. |
+| `runMacro` | Rulează o secvență de pași; LED-ul arată culoarea activă pe durata execuției și revine la culoarea de repaus la final. O nouă apăsare în timp ce macro-ul rulează este ignorată. |
+
+### Macro-uri (`runMacro`)
+
+Câmpul `steps` este o listă ordonată de pași; fiecare pas are exact unul din atributele:
+
+| Atribut pas | Valoare | Efect |
+|---|---|---|
+| `key` | combinație de taste (ex. `Ctrl+C`, `Alt+F4`) | Apasă și eliberează combinația de taste. |
+| `delay` | milisecunde (număr întreg) | Pauză înainte de pasul următor. |
+| `text` | șir de caractere | Tastează șirul în fereastra activă. |
+
+Exemplu binding JSON:
+```json
+{
+  "action": "runMacro",
+  "color": { "r": 1, "g": 3 },
+  "activeColor": { "r": 3, "g": 2 },
+  "steps": [
+    { "key": "Ctrl+A" },
+    { "delay": 100 },
+    { "key": "Ctrl+C" }
+  ]
+}
+```
 
 Modelul de culoare este `{ r: 0–3, g: 0–3 }` (roșu + verde; Launchpad S nu are albastru).
 

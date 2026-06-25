@@ -78,6 +78,72 @@ Modelul de culoare este `{ r: 0–3, g: 0–3 }` (roșu + verde; Launchpad S nu 
 - **De pe hardware:** atribuie unui pad acțiunea `switchProfile` (direction `next` sau
   `prev`) — apăsarea lui ciclează profilul activ; UI-ul reflectă schimbarea automat.
 
+## Animații
+
+Motorul de animații controlează întreaga grilă 8×8 a Launchpad-ului; butoanele
+top/scene rămân stinse pe durata redării.
+
+### Animații predefinite
+
+Cinci animații incluse în aplicație:
+
+| Nume | Descriere |
+|---|---|
+| `wave` | Undă de culoare care traversează grila. |
+| `pulse` | Toată grila pulsează ritmic. |
+| `rowSweep` | Rând activ care se deplasează de sus în jos. |
+| `rainbow` | Ciclu de culori curcubeu pe întreagă grilă. |
+| `sparkle` | Celule aleatorii se aprind și se sting. |
+
+### Animații personalizate
+
+Animațiile create de utilizator se salvează ca fișiere JSON în
+`<userData>/animations/` (de ex. `%APPDATA%/launchpad-s-control/animations/` pe
+Windows). Fiecare fișier respectă structura:
+
+```json
+{
+  "name": "NumeAnimație",
+  "version": 1,
+  "loop": true,
+  "frames": [
+    { "grid": [/* 64 valori culoare */], "durationMs": 200 }
+  ]
+}
+```
+
+### Redare din UI
+
+Panoul **Animații** din interfață listează atât animațiile predefinite, cât și
+cele personalizate. Butoanele **Play** / **Stop** pornesc sau opresc animația
+selectată. În timp ce o animație rulează, maparea pad-urilor este suspendată;
+**orice apăsare de pad oprește animația** și repictează profilul activ.
+
+### Acțiunea `playAnimation` (binding pe pad)
+
+Un pad poate fi legat de o animație prin tipul de acțiune `playAnimation`:
+
+```json
+{
+  "action": "playAnimation",
+  "animationName": "wave",
+  "color": { "r": 3, "g": 2 }
+}
+```
+
+La apăsarea pad-ului animația pornește; o nouă apăsare (sau orice alt pad) o
+oprește și restaurează profilul.
+
+### Editorul de cadre
+
+1. Deschide **Editor animații** din panoul Animații.
+2. Introdu un **Nume** și bifează **Loop** dacă vrei redare continuă.
+3. Adaugă cadre cu **+ Cadru**; fiecare cadru are o durată proprie (ms).
+4. Click pe o celulă din grila 8×8 a cadrului ciclează culoarea celulei.
+5. Reordonează sau șterge cadrele după necesitate.
+6. Apasă **Salvează** — animația apare imediat în lista personalizată.
+7. **Șterge** elimină animația din `userData/animations/` și din listă.
+
 ## Arhitectura
 - `src/main/midi-service.js` — porturi MIDI brute (easymidi) + hot-plug.
 - `src/main/launchpad-device.js` — abstractizarea grilei (coordonate, culori, evenimente).

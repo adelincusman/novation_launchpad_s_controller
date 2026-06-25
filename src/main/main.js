@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const MidiService = require('./midi-service');
@@ -6,6 +6,7 @@ const LaunchpadDevice = require('./launchpad-device');
 const MappingEngine = require('./mapping-engine');
 const ProfileManager = require('./profile-manager');
 const ActionExecutor = require('./action-executor');
+const SystemLauncher = require('./system-launcher');
 const registry = require('./actions');
 const { keyboard, Key } = require('@nut-tree-fork/nut-js');
 
@@ -41,7 +42,8 @@ function setupDevice() {
   profiles = new ProfileManager(path.join(app.getPath('userData'), 'profiles'));
   profiles.init();
   const executor = new ActionExecutor(Object.assign(keyboard, { Key }));
-  engine = new MappingEngine(device, registry, profiles, executor);
+  const launcher = new SystemLauncher(shell);
+  engine = new MappingEngine(device, registry, profiles, executor, launcher);
 
   // Wrap engine.cycle so hardware profile switches notify the renderer.
   const originalCycle = engine.cycle.bind(engine);

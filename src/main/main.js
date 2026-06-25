@@ -1,6 +1,8 @@
 const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const { spawn } = require('child_process');
 const MidiService = require('./midi-service');
 const LaunchpadDevice = require('./launchpad-device');
 const MappingEngine = require('./mapping-engine');
@@ -11,6 +13,9 @@ const AnimationLibrary = require('./animation-library');
 const AnimationStore = require('./animation-store');
 const registry = require('./actions');
 const { keyboard, Key } = require('@nut-tree-fork/nut-js');
+const ClaudeHooksInstaller = require('./claude/hooks-installer');
+const ClaudeInstanceManager = require('./claude/instance-manager');
+const InstanceStateMonitor = require('./claude/state-monitor');
 
 let mainWindow = null;
 let midi = null;
@@ -18,6 +23,7 @@ let device = null;
 let engine = null;
 let profiles = null;
 let animations = null;
+let monitor = null;
 
 function send(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -60,7 +66,20 @@ function setupDevice() {
     listAll: () => ({ builtin: AnimationLibrary.list(), custom: animationStore.list() }),
     store: animationStore,
   };
-  engine = new MappingEngine(device, registry, profiles, executor, launcher, animations);
+  const stateDir = path.join(app.getPath('userData'), 'claude-instances');
+  const writerPath = path.join(__dirname, 'claude', 'state-writer.js');
+  new ClaudeHooksInstaller(path.join(os.homedir(), '.claude', 'settings.json'), writerPath).ensure();
+  const liveIds = new Set();
+  const runner = {
+    spawn: (cmd) => { try { spawn(cmd, { shell: true, detached: true, stdio: 'ignore' }).unref(); } catch (e) { console.warn(`[runner] ${e.message}`); } },
+    running: (id) => liveIds.has(id),
+  };
+  // mark/unmark liveness from the monitor: any state => alive; we treat presence of a recent state as running
+  const instances = new ClaudeInstanceManager(stateDir, Object.assign(runner, { _live: liveIds }));
+  monitor = new InstanceStateMonitor(stateDir);
+  monitor.start();
+  monitor.on('change', (e) => { liveIds.add(e.id); send('instance:state', e); });
+  engine = new MappingEngine(device, registry, profiles, executor, launcher, animations, undefined, instances, monitor);
 
   // Wrap engine.cycle so hardware profile switches notify the renderer.
   const originalCycle = engine.cycle.bind(engine);
@@ -185,6 +204,8 @@ function registerIpc() {
     try { animations.store.delete(name); } catch (e) { return { error: e.message }; }
     return animations.store.list();
   });
+
+  ipcMain.handle('instance:state-now', (_e, id) => (monitor ? monitor.readNow(id) : 'off'));
 }
 
 app.whenReady().then(() => {

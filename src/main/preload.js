@@ -22,4 +22,6 @@ contextBridge.exposeInMainWorld('api', {
   stopAnimation: () => ipcRenderer.invoke('animation:stop'),
   saveAnimation: (animation) => ipcRenderer.invoke('animation:save', animation),
   deleteAnimation: (name) => ipcRenderer.invoke('animation:delete', name),
+  onInstanceState: (cb) => ipcRenderer.on('instance:state', (_e, payload) => cb(payload)),
+  instanceStateNow: (id) => ipcRenderer.invoke('instance:state-now', id),
 });

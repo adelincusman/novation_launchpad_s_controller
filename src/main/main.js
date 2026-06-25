@@ -50,7 +50,7 @@ function setupDevice() {
   animations = {
     get: (name) => {
       try { return animationStore.load(name); } catch (e) { /* not a custom one */ }
-      return AnimationLibrary.get(name);
+      return AnimationLibrary.get(name) ?? null;
     },
     listAll: () => ({ builtin: AnimationLibrary.list(), custom: animationStore.list() }),
     store: animationStore,
@@ -162,7 +162,7 @@ function registerIpc() {
 
   ipcMain.handle('animation:list', () => (animations ? animations.listAll() : { builtin: [], custom: [] }));
   ipcMain.handle('animation:play', (_e, name) => {
-    if (!engine) return false;
+    if (!engine || !animations) return false;
     const a = animations.get(name);
     if (!a) return false;
     engine.playAnimation(a);

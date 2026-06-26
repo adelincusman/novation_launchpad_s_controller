@@ -68,6 +68,31 @@ function elementFor(p) {
   if (p.type === 'top') return topButtons[p.i];
   return null;
 }
+// Resolve a padKey string ("top:i" / "grid:x,y" / "scene:i") to its DOM element.
+function elementForKey(key) {
+  const colon = key.indexOf(':');
+  const type = key.slice(0, colon);
+  const rest = key.slice(colon + 1);
+  if (type === 'grid') { const [x, y] = rest.split(','); return gridButtons[`${x},${y}`]; }
+  if (type === 'scene') return sceneButtons[Number(rest)];
+  if (type === 'top') return topButtons[Number(rest)];
+  return null;
+}
+
+// Paint a small per-type glyph badge on every pad that has a mapping.
+function repaintBadges() {
+  document.querySelectorAll('.pad-badge').forEach((b) => b.remove());
+  const bindings = (activeProfile && activeProfile.bindings) || {};
+  Object.keys(bindings).forEach((key) => {
+    const el = elementForKey(key);
+    if (!el) return;
+    const badge = document.createElement('span');
+    badge.className = 'pad-badge';
+    badge.textContent = window.api.badgeGlyph(bindings[key].type);
+    el.appendChild(badge);
+  });
+}
+
 window.api.onPress((p) => { const el = elementFor(p); if (el) el.classList.add('pressed'); });
 window.api.onRelease((p) => { const el = elementFor(p); if (el) el.classList.remove('pressed'); });
 
@@ -186,12 +211,14 @@ async function refreshProfiles() {
   const sel = $('profile-select');
   sel.innerHTML = names.map((n) => `<option>${n}</option>`).join('');
   activeProfile = await window.api.getActiveProfile();
+  repaintBadges();
   sel.value = activeProfile.name;
 }
 
 $('profile-select').addEventListener('change', async (e) => {
   await window.api.activateProfile(e.target.value);
   activeProfile = await window.api.getActiveProfile();
+  repaintBadges();
 });
 
 $('profile-new').addEventListener('click', async () => {
@@ -233,6 +260,7 @@ $('edit-mode').addEventListener('change', (e) => {
 
 window.api.onProfileChanged((p) => {
   activeProfile = p;
+  repaintBadges();
   $('profile-select').value = p.name;
 });
 
@@ -333,10 +361,12 @@ $('insp-apply').addEventListener('click', async () => {
   const type = $('insp-type').value;
   if (!type || !selectedKey) return;
   activeProfile = await window.api.setMapping(selectedKey, { type, params: collectParams(type) });
+  repaintBadges();
 });
 $('insp-clear').addEventListener('click', async () => {
   if (!selectedKey) return;
   activeProfile = await window.api.deleteMapping(selectedKey);
+  repaintBadges();
 });
 
 // Called by pad click handlers in edit mode with a padKey string.

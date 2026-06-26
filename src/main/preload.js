@@ -1,4 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
+const badgeGlyph = require('../shared/badge-glyph.js');
 
 contextBridge.exposeInMainWorld('api', {
   getStatus: () => ipcRenderer.invoke('get-status'),
@@ -17,6 +18,7 @@ contextBridge.exposeInMainWorld('api', {
   deleteProfile: (name) => ipcRenderer.invoke('profile:delete', name),
   setMapping: (key, binding) => ipcRenderer.invoke('mapping:set', key, binding),
   deleteMapping: (key) => ipcRenderer.invoke('mapping:delete', key),
+  badgeGlyph: (type) => badgeGlyph(type),
   listAnimations: () => ipcRenderer.invoke('animation:list'),
   playAnimation: (name) => ipcRenderer.invoke('animation:play', name),
   stopAnimation: () => ipcRenderer.invoke('animation:stop'),

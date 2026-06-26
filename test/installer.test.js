@@ -55,6 +55,7 @@ describe.skipIf(!isWin)('install.ps1 / uninstall.ps1', () => {
   it('fresh install copies binaries and sets idempotent autostart', () => {
     pwsh(installPs, [...common(), '-Source', source, '-NoLaunch']);
     expect(fs.existsSync(path.join(installRoot, 'app-marker.txt'))).toBe(true);
+    expect(fs.existsSync(path.join(installRoot, 'LaunchpadSControl.exe'))).toBe(true);
     expect(runValue()).toBe(`"${path.join(installRoot, 'LaunchpadSControl.exe')}" --hidden`);
     expect(fs.readFileSync(path.join(configRoot, 'profiles.json'), 'utf8')).toContain('keep');
   });
@@ -63,6 +64,7 @@ describe.skipIf(!isWin)('install.ps1 / uninstall.ps1', () => {
     pwsh(installPs, [...common(), '-Source', source, '-NoLaunch']);
     expect(fs.existsSync(path.join(installRoot, 'app-marker.txt'))).toBe(true);
     expect(fs.readFileSync(path.join(configRoot, 'profiles.json'), 'utf8')).toContain('keep');
+    expect(runValue()).toBe(`"${path.join(installRoot, 'LaunchpadSControl.exe')}" --hidden`);
   });
 
   it('uninstall removes binaries + autostart but keeps config by default', () => {

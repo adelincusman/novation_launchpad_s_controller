@@ -111,16 +111,15 @@ function setupDevice() {
   const stateDir = path.join(app.getPath('userData'), 'claude-instances');
   const writerPath = path.join(__dirname, 'claude', 'state-writer.js');
   new ClaudeHooksInstaller(path.join(os.homedir(), '.claude', 'settings.json'), writerPath).ensure();
-  const liveIds = new Set();
   const runner = {
-    spawn: (cmd) => { try { spawn(cmd, { shell: true, detached: true, stdio: 'ignore' }).unref(); } catch (e) { console.warn(`[runner] ${e.message}`); } },
-    running: (id) => liveIds.has(id),
+    // windowsHide: keep the hidden wrapper from flashing a console; the wrapper
+    // (open-instance.ps1) itself launches the visible claude window via Start-Process.
+    spawn: (cmd) => { try { spawn(cmd, { shell: true, detached: true, stdio: 'ignore', windowsHide: true }).unref(); } catch (e) { console.warn(`[runner] ${e.message}`); } },
   };
-  // mark/unmark liveness from the monitor: any state => alive; we treat presence of a recent state as running
-  const instances = new ClaudeInstanceManager(stateDir, Object.assign(runner, { _live: liveIds }));
+  const instances = new ClaudeInstanceManager(stateDir, runner);
   monitor = new InstanceStateMonitor(stateDir);
   monitor.start();
-  monitor.on('change', (e) => { liveIds.add(e.id); send('instance:state', e); });
+  monitor.on('change', (e) => { send('instance:state', e); });
   engine = new MappingEngine(device, registry, profiles, executor, launcher, animations, undefined, instances, monitor);
 
   // Wrap engine.cycle so hardware profile switches notify the renderer.

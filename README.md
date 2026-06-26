@@ -180,6 +180,19 @@ Hooks-ul scrie starea curentă într-un fișier pe care aplicația îl monitoriz
 
 > Funcționalitate disponibilă doar pe **Windows**.
 
+## Instalare ca aplicație de fundal (tray + autostart)
+
+Aplicația poate rula în fundal cu iconiță în system tray și pornire automată
+la login (per-utilizator, fără admin, Windows).
+
+- Build release: `npm run release` → produce `release/LaunchpadSControl.zip`
+  (app-ul + `install.ps1` + `uninstall.ps1` + README).
+- Instalare/actualizare: rulează `install.ps1` (idempotent — păstrează configul
+  din `%APPDATA%\launchpad-s-control`, actualizează doar binarele).
+- Dezinstalare: `uninstall.ps1` (config păstrat; `-PurgeConfig` pentru ștergere).
+- Tray: click = arată/ascunde fereastra; „Ieșire" din meniu = quit real;
+  închiderea ferestrei o ascunde în tray.
+
 ## Arhitectura
 - `src/main/midi-service.js` — porturi MIDI brute (easymidi) + hot-plug.
 - `src/main/launchpad-device.js` — abstractizarea grilei (coordonate, culori, evenimente).

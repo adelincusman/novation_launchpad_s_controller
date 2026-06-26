@@ -257,6 +257,15 @@ function renderParams(type, params = {}) {
   else if (type === 'typeText') box.innerHTML = `<label>text <textarea id='p-text' rows='3'>${(params.text || '').replace(/</g, '&lt;')}</textarea></label>` + colorSelect('color', params.color);
   else if (type === 'runMacro') { box.innerHTML = ''; renderMacroEditor(box, params); }
   else if (type === 'playAnimation') box.innerHTML = `<label>animație <input id='p-animation' value='${(params.animation || '').replace(/'/g, '&#39;')}'></label>` + colorSelect('color', params.color);
+  else if (type === 'claudeDevInstance') box.innerHTML =
+    `<label>director <input id='p-dir' value='${(params.dir || '').replace(/'/g, '&#39;')}'></label>` +
+    `<label>argumente claude <input id='p-args' value='${(params.args || '').replace(/'/g, '&#39;')}'></label>` +
+    `<label>etichetă <input id='p-label' value='${(params.label || '').replace(/'/g, '&#39;')}'></label>` +
+    `<label>terminal <select id='p-term'>` +
+      `<option value=''>auto</option><option ${params.terminalCmd === 'wt' ? 'selected' : ''}>wt</option>` +
+      `<option ${params.terminalCmd === 'powershell' ? 'selected' : ''}>powershell</option>` +
+      `<option ${params.terminalCmd === 'cmd' ? 'selected' : ''}>cmd</option></select></label>` +
+    `<div class='legend'>🟢 gata · 🟡 lucrează · 🔴 așteaptă decizie</div>`;
   else box.innerHTML = '';
 }
 $('insp-type').addEventListener('change', (e) => renderParams(e.target.value));
@@ -316,6 +325,7 @@ function collectParams(type) {
   if (type === 'typeText') return { text: $('p-text').value, color: colorOf('color') };
   if (type === 'runMacro') return { steps: collectMacroSteps(), activeColor: colorOf('activeColor'), color: colorOf('color') };
   if (type === 'playAnimation') return { animation: $('p-animation').value, color: colorOf('color') };
+  if (type === 'claudeDevInstance') return { dir: $('p-dir').value, args: $('p-args').value, label: $('p-label').value, terminalCmd: $('p-term').value };
   return {};
 }
 
@@ -431,4 +441,10 @@ $('anim-delete').addEventListener('click', async () => {
     if (result && result.error) { await uiAlert(result.error); return; }
     await refreshAnimations();
   }
+});
+
+// reflect claude instance state changes (board already mirrors LEDs; this updates the inspector hint)
+window.api.onInstanceState((e) => {
+  const dot = document.getElementById('insp-state-dot');
+  if (dot && window.__selectedInstanceId === e.id) dot.textContent = { working: '🟡', waiting: '🔴', done: '🟢' }[e.state] || '⚫';
 });

@@ -2,9 +2,11 @@
 const { eventToKey, parseKey } = require('../shared/pad-key');
 const sleep = require('./sleep');
 const AnimationPlayer = require('./animation-player');
+const instanceId = require('./claude/instance-id');
+const stateColor = require('./claude/state-color');
 
 class MappingEngine {
-  constructor(device, registry, profiles, executor, launcher, animations, injectedSleep = sleep) {
+  constructor(device, registry, profiles, executor, launcher, animations, injectedSleep = sleep, instances = null, monitor = null) {
     this.device = device;
     this.registry = registry;
     this.profiles = profiles;
@@ -12,11 +14,15 @@ class MappingEngine {
     this.launcher = launcher;
     this.animations = animations;
     this.sleep = injectedSleep;
+    this.instances = instances;
+    this.monitor = monitor;
+    this.instancePads = new Map();
     this.state = new Map(); // padKey -> per-pad state object
     this.activeProfile = null; // cached; refreshed by applyProfile()
     this.animation = null; // active AnimationPlayer or null
     device.on('press', (ev) => this._handle(ev, 'onPress'));
     device.on('release', (ev) => this._handle(ev, 'onRelease'));
+    if (monitor) monitor.on('change', (e) => this._onInstanceState(e));
   }
 
   _setLed(key, color) {
@@ -38,6 +44,9 @@ class MappingEngine {
       launcher: this.launcher,
       animations: this.animations,
       sleep: this.sleep,
+      instances: this.instances,
+      padKey: key,
+      instanceId: instanceId(key),
     };
   }
 
@@ -55,6 +64,18 @@ class MappingEngine {
       }
       this._setLed(key, handler.idleColor(binding.params));
     }
+    this.instancePads = new Map();
+    for (const [key, binding] of Object.entries(profile.bindings)) {
+      if (binding.type !== 'claudeDevInstance') continue;
+      const id = instanceId(key);
+      this.instancePads.set(id, key);
+      if (this.monitor) this._setLed(key, stateColor(this.monitor.readNow(id)));
+    }
+  }
+
+  _onInstanceState({ id, state }) {
+    const key = this.instancePads.get(id);
+    if (key) this._setLed(key, stateColor(state));
   }
 
   _handle(ev, method) {

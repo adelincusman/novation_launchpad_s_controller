@@ -88,6 +88,18 @@ describe('ClaudeInstanceManager.open — focus path', () => {
     expect(d.spawn).toHaveBeenCalledTimes(1);
     expect(d.spawn.mock.calls[0][0]).toContain('SetForegroundWindow');
   });
+
+  it('a focus spawn is never tracked (its exit does not emit off)', () => {
+    const d = fakeDeps();
+    const m = new ClaudeInstanceManager('C:\\state', d);
+    m.open('grid:0,0', { dir: 'D:\\p', args: '', label: 'x', terminalCmd: 'auto' }); // launch -> children[0] tracked
+    m.open('grid:0,0', { dir: 'D:\\p', args: '', label: 'x', terminalCmd: 'auto' }); // running -> focus -> children[1]
+    const states = [];
+    m.on('state', (e) => states.push(e));
+    d.children[1].emit('exit', 0, null); // focus child closes
+    expect(states).not.toContainEqual({ id: 'grid-0-0', state: 'off' });
+    expect(m.isRunning('grid:0,0')).toBe(true); // still tracked via children[0]
+  });
 });
 
 describe('ClaudeInstanceManager — wt is fire-and-forget', () => {

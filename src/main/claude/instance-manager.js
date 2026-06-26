@@ -14,6 +14,7 @@ class ClaudeInstanceManager extends EventEmitter {
     this._spawn = deps.spawn || require('child_process').spawn;
     this._fs = deps.fs || require('fs');
     this._procs = new Map(); // id -> child (present iff tracked & alive)
+    this.on('error', () => {}); // default: never throw on spawn errors
   }
 
   _title(id, label) { return `Launchpad - ${label || id} - ${id}`; }
@@ -64,7 +65,9 @@ class ClaudeInstanceManager extends EventEmitter {
     if (!/^[\w-]+$/.test(id)) throw new Error(`Invalid instance id: ${id}`);
 
     if (this._procs.has(id)) {
-      this._spawn(this.buildFocusCommand(id), SPAWN_OPTS).unref();
+      const focusChild = this._spawn(this.buildFocusCommand(id), SPAWN_OPTS);
+      focusChild.on('error', (e) => this.emit('error', e));
+      focusChild.unref();
       return;
     }
 
@@ -74,6 +77,7 @@ class ClaudeInstanceManager extends EventEmitter {
 
     const term = (params.terminalCmd || 'auto').toLowerCase();
     const child = this._spawn(this.buildLaunchCommand({ id, ...params }), SPAWN_OPTS);
+    child.on('error', (e) => this.emit('error', e));
     if (term !== 'wt') {
       this._procs.set(id, child);
       child.on('exit', () => {

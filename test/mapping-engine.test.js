@@ -159,6 +159,41 @@ describe('claude-dev-instance state', () => {
   });
 });
 
+describe('claude-dev-instance lifecycle painting', () => {
+  function buildEngine({ running, readNow }) {
+    const painted = [];
+    const device = { reset() {}, setPad: (x, y, c) => painted.push({ x, y, c }), setTop() {}, setScene() {}, on() {} };
+    const profiles = { getActive: () => ({ name: 'p', bindings: { 'grid:0,0': { type: 'claudeDevInstance', params: {} } } }) };
+    const registry = { claudeDevInstance: { idleColor: () => ({ r: 0, g: 0 }), onPress: () => {}, onRelease: () => {} } };
+    const monitor = new EE2(); monitor.readNow = () => readNow;
+    const instances = { isRunning: () => running };
+    const engine = new MappingEngine(device, registry, profiles, {}, {}, null, undefined, instances, monitor);
+    return { engine, painted };
+  }
+
+  it('applyProfile paints OFF when the instance is not running (ignores stale state file)', () => {
+    const { engine, painted } = buildEngine({ running: false, readNow: 'working' });
+    engine.applyProfile();
+    const last = painted[painted.length - 1];
+    expect(last.c).toEqual({ r: 0, g: 0 }); // off, not yellow
+  });
+
+  it('applyProfile paints the live state when the instance is running', () => {
+    const { engine, painted } = buildEngine({ running: true, readNow: 'working' });
+    engine.applyProfile();
+    const last = painted[painted.length - 1];
+    expect(last.c).toEqual({ r: 3, g: 3 }); // working = yellow
+  });
+
+  it('setInstanceState repaints the mapped pad', () => {
+    const { engine, painted } = buildEngine({ running: true, readNow: 'done' });
+    engine.applyProfile();
+    painted.length = 0;
+    engine.setInstanceState(instanceIdFn('grid:0,0'), 'off');
+    expect(painted[painted.length - 1].c).toEqual({ r: 0, g: 0 });
+  });
+});
+
 describe('animation mode', () => {
   const anim = { name: 'x', loop: false, frames: [{ grid: Array(64).fill({ r: 0, g: 3 }), durationMs: 5 }] };
 

@@ -22,7 +22,7 @@ class MappingEngine {
     this.animation = null; // active AnimationPlayer or null
     device.on('press', (ev) => this._handle(ev, 'onPress'));
     device.on('release', (ev) => this._handle(ev, 'onRelease'));
-    if (monitor) monitor.on('change', (e) => this._onInstanceState(e));
+    if (monitor) monitor.on('change', (e) => this.setInstanceState(e.id, e.state));
   }
 
   _setLed(key, color) {
@@ -69,11 +69,13 @@ class MappingEngine {
       if (binding.type !== 'claudeDevInstance') continue;
       const id = instanceId(key);
       this.instancePads.set(id, key);
-      if (this.monitor) this._setLed(key, stateColor(this.monitor.readNow(id)));
+      const running = this.instances && this.instances.isRunning(id);
+      const word = running && this.monitor ? this.monitor.readNow(id) : 'off';
+      this._setLed(key, stateColor(word));
     }
   }
 
-  _onInstanceState({ id, state }) {
+  setInstanceState(id, state) {
     const key = this.instancePads.get(id);
     if (key) this._setLed(key, stateColor(state));
   }

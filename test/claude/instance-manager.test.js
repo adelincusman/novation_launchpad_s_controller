@@ -3,66 +3,55 @@ import { describe, it, expect, vi } from 'vitest';
 import ClaudeInstanceManager from '../../src/main/claude/instance-manager.js';
 
 function fakeRunner() {
-  return { spawn: vi.fn(), running: vi.fn(() => false), _live: new Set() };
+  return { spawn: vi.fn() };
 }
 
-describe('ClaudeInstanceManager.buildLaunchCommand', () => {
-  it('includes title, env id+dir, cwd and claude args', () => {
+describe('ClaudeInstanceManager.buildOpenCommand', () => {
+  it('invokes the hidden open-instance.ps1 helper with all params', () => {
     const m = new ClaudeInstanceManager('C:\\state', fakeRunner());
-    const cmd = m.buildLaunchCommand({ id: 'grid-0-0', dir: 'D:\\proj', args: '--model opus', label: 'API', terminalCmd: 'powershell' });
-    expect(cmd).toContain('grid-0-0');             // id (env + title)
-    expect(cmd).toContain('D:\\proj');             // cwd
-    expect(cmd).toContain('C:\\state');            // state dir env
-    expect(cmd).toContain('claude --model opus');  // the command
-    expect(cmd.toLowerCase()).toContain('api');    // label in title
+    const cmd = m.buildOpenCommand({ id: 'grid-0-0', dir: 'D:\\proj', args: '--model opus', label: 'API', terminalCmd: 'powershell' });
+    expect(cmd).toContain('open-instance.ps1');     // delegates to the helper script
+    expect(cmd).toMatch(/-WindowStyle\s+Hidden/i);  // wrapper does not flash a window
+    expect(cmd).toContain('-Id "grid-0-0"');
+    expect(cmd).toContain('-Dir "D:\\proj"');
+    expect(cmd).toContain('-ClaudeArgs "--model opus"');
+    expect(cmd).toContain('-TerminalCmd "powershell"');
+    expect(cmd).toContain('-StateDir "C:\\state"');
+    expect(cmd).toContain('-Label "API"');
   });
 
-  it('cmd terminal sets both env vars and runs claude without a broken quote', () => {
+  it('defaults terminalCmd to auto and tolerates empty args/label', () => {
     const m = new ClaudeInstanceManager('C:\\state', fakeRunner());
-    const cmd = m.buildLaunchCommand({ id: 'grid-0-0', dir: 'D:\\proj', args: '', label: 'x', terminalCmd: 'cmd' });
-    expect(cmd).toContain('cmd /k');
-    expect(cmd).toContain('CLAUDE_DEV_INSTANCE_ID=grid-0-0');
-    expect(cmd).toContain('CLAUDE_DEV_STATE_DIR=C:\\state');
-    expect(cmd).toContain('cd /d D:\\proj');
-    expect(cmd).toContain('claude');
-    expect(cmd).not.toContain('cd /d "'); // dir must NOT be re-quoted (would close /k arg)
-  });
-
-  it('wt terminal sets both env vars and runs claude', () => {
-    const m = new ClaudeInstanceManager('C:\\state', fakeRunner());
-    const cmd = m.buildLaunchCommand({ id: 'grid-0-0', dir: 'D:\\proj', args: '--continue', label: 'x', terminalCmd: 'wt' });
-    expect(cmd).toContain('wt new-tab');
-    expect(cmd).toContain('CLAUDE_DEV_INSTANCE_ID');
-    expect(cmd).toContain('CLAUDE_DEV_STATE_DIR');
-    expect(cmd).toContain('claude --continue');
+    const cmd = m.buildOpenCommand({ id: 'grid-1-1', dir: 'D:\\p' });
+    expect(cmd).toContain('-TerminalCmd "auto"');
+    expect(cmd).toContain('-ClaudeArgs ""');
+    expect(cmd).toContain('-Label ""');
   });
 });
 
-describe('ClaudeInstanceManager.buildFocusCommand', () => {
-  it('targets the window by id and calls SetForegroundWindow', () => {
-    const m = new ClaudeInstanceManager('C:\\state', fakeRunner());
-    const cmd = m.buildFocusCommand('grid-0-0');
-    expect(cmd).toContain('grid-0-0');
-    expect(cmd).toContain('SetForegroundWindow');
-  });
-});
-
-describe('launch / focus / isRunning', () => {
-  it('launch spawns the launch command', () => {
+describe('ClaudeInstanceManager.open', () => {
+  it('sanitizes the pad key into an id and spawns the open command once', () => {
     const r = fakeRunner();
     const m = new ClaudeInstanceManager('C:\\state', r);
-    m.launch('grid:0,0', { dir: 'D:\\p', args: '', label: 'x', terminalCmd: '' });
+    m.open('grid:0,0', { dir: 'D:\\p', args: '', label: 'x', terminalCmd: '' });
     expect(r.spawn).toHaveBeenCalledTimes(1);
-    expect(r.spawn.mock.calls[0][0]).toContain('grid-0-0'); // sanitized id used
+    const cmd = r.spawn.mock.calls[0][0];
+    expect(cmd).toContain('-Id "grid-0-0"'); // sanitized id used
+    expect(cmd).toContain('open-instance.ps1');
   });
-  it('focus spawns the focus command', () => {
+
+  it('sanitizes dangerous characters out of the id', () => {
     const r = fakeRunner();
     const m = new ClaudeInstanceManager('C:\\state', r);
-    m.focus('grid-0-0');
-    expect(r.spawn.mock.calls[0][0]).toContain('SetForegroundWindow');
+    m.open('../../evil; rm', { dir: 'D:\\p' });
+    const cmd = r.spawn.mock.calls[0][0];
+    // instanceId() maps every non [A-Za-z0-9_-] char to '-'
+    expect(cmd).toContain('-Id "------evil--rm"');
+    expect(cmd).not.toMatch(/-Id "[^"]*[./;][^"]*"/); // no path/shell metachars survive
   });
-  it('isRunning delegates to the runner', () => {
-    const r = fakeRunner(); r.running = vi.fn(() => true);
-    expect(new ClaudeInstanceManager('C:\\state', r).isRunning('x')).toBe(true);
+
+  it('rejects an id that sanitizes to empty', () => {
+    const m = new ClaudeInstanceManager('C:\\state', fakeRunner());
+    expect(() => m.open('', {})).toThrow(/Invalid instance id/);
   });
 });

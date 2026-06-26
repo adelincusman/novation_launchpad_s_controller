@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, Tray } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -24,6 +24,9 @@ let engine = null;
 let profiles = null;
 let animations = null;
 let monitor = null;
+let tray = null;
+app.isQuitting = false;
+const startHidden = process.argv.includes('--hidden');
 
 function send(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -39,6 +42,7 @@ function createWindow() {
     minWidth: 1040,
     minHeight: 720,
     backgroundColor: '#0c0d10',
+    show: !startHidden,
     icon: path.join(__dirname, '..', 'renderer', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -55,6 +59,36 @@ function createWindow() {
     },
   });
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  mainWindow.on('close', (e) => {
+    if (!app.isQuitting) {
+      e.preventDefault();
+      mainWindow.hide();
+    }
+  });
+}
+
+function showWindow() {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function toggleWindow() {
+  if (!mainWindow) return;
+  if (mainWindow.isVisible() && !mainWindow.isMinimized()) mainWindow.hide();
+  else showWindow();
+}
+
+function createTray() {
+  tray = new Tray(path.join(__dirname, '..', 'renderer', 'icon.ico'));
+  tray.setToolTip('Launchpad S Control');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Deschide', click: () => showWindow() },
+    { type: 'separator' },
+    { label: 'Ieșire', click: () => { app.isQuitting = true; app.quit(); } },
+  ]));
+  tray.on('click', () => toggleWindow());
 }
 
 function setupDevice() {
@@ -216,22 +250,34 @@ function registerIpc() {
   ipcMain.handle('instance:state-now', (_e, id) => (monitor ? monitor.readNow(id) : 'off'));
 }
 
-app.whenReady().then(() => {
-  registerIpc();
-  createWindow();
-  setupDevice();
-});
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    showWindow();
+  });
 
+  app.whenReady().then(() => {
+    registerIpc();
+    createWindow();
+    createTray();
+    setupDevice();
+  });
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+}
+
+// Closing the window hides to tray (see createWindow); the app keeps running
+// in the background. window-all-closed therefore only fires during a real
+// quit — keep the app alive otherwise so the tray stays available.
 app.on('window-all-closed', () => {
-  if (midi && midi.connected) { device.reset(); }
-  if (midi) midi.stopMonitoring();
-  if (process.platform !== 'darwin') app.quit();
-});
-
-app.on('activate', () => {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  if (app.isQuitting && process.platform !== 'darwin') app.quit();
 });
 
 app.on('before-quit', () => {
+  app.isQuitting = true;
   if (midi && midi.connected) device.reset();
+  if (midi) midi.stopMonitoring();
 });

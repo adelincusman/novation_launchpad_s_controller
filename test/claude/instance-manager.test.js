@@ -39,6 +39,15 @@ describe('ClaudeInstanceManager.buildLaunchCommand', () => {
     expect(cmd).toContain('wt');
     expect(cmd).not.toContain('start /wait');
   });
+
+  it('cmd: sets working dir via start /D so spaced paths survive', () => {
+    const m = new ClaudeInstanceManager('C:\\state', fakeDeps());
+    const cmd = m.buildLaunchCommand({ id: 'grid-0-0', dir: 'D:\\my projects\\foo', args: '', label: 'x', terminalCmd: 'cmd' });
+    expect(cmd).toContain('start /wait /D "D:\\my projects\\foo"');
+    expect(cmd).toContain('cmd /k');
+    expect(cmd).toContain('CLAUDE_DEV_INSTANCE_ID=grid-0-0');
+    expect(cmd).not.toContain('cd /d'); // no unquoted cd that would break on spaces
+  });
 });
 
 describe('ClaudeInstanceManager.open — launch path', () => {
@@ -87,6 +96,7 @@ describe('ClaudeInstanceManager — wt is fire-and-forget', () => {
     const m = new ClaudeInstanceManager('C:\\state', d);
     m.open('grid:0,0', { dir: 'D:\\p', args: '', label: 'x', terminalCmd: 'wt' });
     expect(m.isRunning('grid:0,0')).toBe(false); // not tracked
+    expect(Object.values(d.files)[0]).toBe('done'); // green baseline still fires
   });
 });
 

@@ -41,7 +41,7 @@ class ClaudeInstanceManager extends EventEmitter {
     }
     if (term === 'cmd') {
       // start /wait so the tracker process lives as long as the cmd window.
-      return `start /wait "" cmd /k "title ${title} && set "CLAUDE_DEV_INSTANCE_ID=${id}" && set "CLAUDE_DEV_STATE_DIR=${this.stateDir}" && cd /d ${dir} && ${claude}"`;
+      return `start /wait /D "${dir}" "" cmd /k "title ${title} && set "CLAUDE_DEV_INSTANCE_ID=${id}" && set "CLAUDE_DEV_STATE_DIR=${this.stateDir}" && ${claude}"`;
     }
     // auto / powershell: trackable own window
     return `start /wait "" powershell -NoExit -Command "${ps}"`;

@@ -37,6 +37,7 @@ La prima pornire se creează automat un profil `Default`.
 | `launch` | Deschide un fișier, dosar sau URL (`https://…`, `mailto:…`) prin Electron `shell`. Nu execută comenzi shell arbitrare. |
 | `typeText` | Tastează un text predefinit în fereastra activă. |
 | `runMacro` | Rulează o secvență de pași; LED-ul arată culoarea activă pe durata execuției și revine la culoarea de repaus la final. O nouă apăsare în timp ce macro-ul rulează este ignorată. |
+| `claudeDevInstance` | Lansează (sau aduce în față) o instanță Claude Code într-un terminal, cu LED dinamic care reflectă starea instanței. Vezi secțiunea dedicată mai jos. |
 
 ### Macro-uri (`runMacro`)
 
@@ -143,6 +144,41 @@ oprește și restaurează profilul.
 5. Reordonează sau șterge cadrele după necesitate.
 6. Apasă **Salvează** — animația apare imediat în lista personalizată.
 7. **Șterge** elimină animația din `userData/animations/` și din listă.
+
+## Instanțe Claude Code (`claudeDevInstance`)
+
+Maparea `claudeDevInstance` transformă un pad într-un buton pentru o instanță Claude Code
+legată de un proiect, cu LED care reflectă în timp real starea instanței respective.
+
+**Comportament la apăsare:**
+- Dacă instanța nu rulează → deschide un terminal nou și pornește `claude` în directorul configurat.
+- Dacă instanța rulează deja → aduce fereastra ei în prim-plan (focus), fără a porni una nouă.
+
+**Codul de culori al LED-ului:**
+
+| LED | Stare |
+|---|---|
+| 🟢 verde | `done` — tura s-a încheiat (Claude așteaptă un nou prompt). |
+| 🟡 galben | `working` — lucrează; rămâne galben „sticky" pe toată durata, inclusiv între tool-calls. |
+| 🔴 roșu | `waiting` — cere o decizie (permisiune / confirmare). |
+| stins | instanța nu rulează (fereastra a fost închisă). |
+
+**Parametri configurabili (în inspector):**
+
+| Parametru | Rol |
+|---|---|
+| `dir` (director) | Directorul de lucru în care pornește `claude`. |
+| `args` (argumente claude) | Argumente adiționale pasate comenzii `claude`. |
+| `label` (etichetă) | Nume afișat pentru instanță. |
+| `terminalCmd` (terminal) | `auto` / `wt` (Windows Terminal) / `powershell` / `cmd`. |
+
+**Hooks gestionate:** la pornire, aplicația instalează idempotent câteva hooks în
+`~/.claude/settings.json` (`UserPromptSubmit` / `PreToolUse` / `PermissionRequest` / `Stop`).
+Acestea sunt activate doar când variabila de mediu `CLAUDE_DEV_INSTANCE_ID` este setată (lucru
+făcut automat de aplicație la lansarea instanței), deci **nu afectează sesiunile Claude obișnuite**.
+Hooks-ul scrie starea curentă într-un fișier pe care aplicația îl monitorizează pentru a repicta LED-ul.
+
+> Funcționalitate disponibilă doar pe **Windows**.
 
 ## Arhitectura
 - `src/main/midi-service.js` — porturi MIDI brute (easymidi) + hot-plug.

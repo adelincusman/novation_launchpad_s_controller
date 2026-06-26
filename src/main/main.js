@@ -44,6 +44,14 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      // The preload requires a local module (../shared/badge-glyph.js). A
+      // sandboxed preload (Electron's default) can only require 'electron' and
+      // a few Node built-ins, so a local require throws and crashes the preload
+      // before contextBridge runs — leaving window.api undefined and breaking
+      // the whole renderer. Disabling the sandbox lets the preload load local
+      // modules. Safe here: local-only content, contextIsolation stays on and
+      // nodeIntegration stays off, so the renderer's page still has no Node access.
+      sandbox: false,
     },
   });
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));

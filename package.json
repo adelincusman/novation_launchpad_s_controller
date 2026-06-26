@@ -7,12 +7,25 @@
     "start": "electron .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "rebuild": "electron-rebuild -f -w @nut-tree-fork/nut-js"
+    "rebuild": "electron-rebuild -f -w @nut-tree-fork/nut-js",
+    "dist": "electron-builder --dir",
+    "release": "node scripts/build-release.js"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.0.4",
     "electron": "^42.5.0",
+    "electron-builder": "^25.1.8",
     "vitest": "^4.1.9"
+  },
+  "build": {
+    "appId": "com.adelincusman.launchpad-s-control",
+    "productName": "LaunchpadSControl",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "package.json"],
+    "win": {
+      "target": "dir",
+      "icon": "src/renderer/icon.ico"
+    }
   },
   "dependencies": {
     "@nut-tree-fork/nut-js": "^4.2.6",

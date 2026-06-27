@@ -165,8 +165,15 @@ legată de un proiect, cu LED care reflectă în timp real starea instanței res
 
 LED-ul urmărește ciclul de viață: **verde** imediat la lansare (idle), apoi
 working/waiting/done din hook-uri în timpul sesiunii, și **stins** când închizi
-fereastra instanței. (Pentru terminalul `wt`, închiderea nu stinge automat
-pad-ul — tab-ul trăiește în procesul Windows Terminal partajat.)
+fereastra instanței.
+
+**Consolă clasică + titlu:** instanțele se deschid în **consola clasică Windows
+(conhost)**, nu în Windows Terminal. Doar așa app-ul poate înregistra handle-ul
+ferestrei (`<id>.hwnd`) și o poate aduce fiabil în prim-plan la o nouă apăsare —
+sub Windows Terminal fereastra unui tab nu e accesibilă (ConPTY). Titlul ferestrei
+e setat la **„Launchpad - <etichetă>"** și rămâne așa (claude nu îl mai suprascrie,
+via `CLAUDE_CODE_DISABLE_TERMINAL_TITLE`). Opțiunea `terminalCmd: wt` rămâne
+disponibilă, dar fără focus/stins-la-închidere garantat.
 
 **Parametri configurabili (în inspector):**
 
@@ -193,8 +200,10 @@ la login (per-utilizator, fără admin, Windows).
 - Build release: `pwsh -File build-release.ps1` (sau `npm run release`) → produce
   `release/LaunchpadSControl.zip` (app-ul + `install.ps1` + `uninstall.ps1` + README).
   `build-release.ps1 -SkipBuild` reasamblează din `dist/win-unpacked` existent.
-- Instalare/actualizare: rulează `install.ps1` (idempotent — păstrează configul
-  din `%APPDATA%\launchpad-s-control`, actualizează doar binarele).
+- Instalare/actualizare: dezarhivează zip-ul și rulează `install.ps1` (idempotent —
+  păstrează configul din `%APPDATA%\launchpad-s-control`, actualizează doar binarele).
+  Locație: binarele în **`%LOCALAPPDATA%\LaunchpadSControl`**, autostart prin cheia
+  HKCU `Run`, scurtătură în Start Menu.
 - Dezinstalare: `uninstall.ps1` (config păstrat; `-PurgeConfig` pentru ștergere).
 - Tray: click = arată/ascunde fereastra; „Ieșire" din meniu = quit real;
   închiderea ferestrei o ascunde în tray.

@@ -22,4 +22,11 @@ describe('writeState', () => {
   it('is a no-op when the state dir env is absent', () => {
     expect(writeState({ CLAUDE_DEV_INSTANCE_ID: 'x' }, 'done', fs)).toBeNull();
   });
+
+  it('appends a trace line (timestamp, id, event, word) to state.log', () => {
+    writeState({ CLAUDE_DEV_INSTANCE_ID: 'grid-1-0', CLAUDE_DEV_STATE_DIR: dir }, 'waiting', fs, 'PermissionRequest');
+    const log = fs.readFileSync(path.join(dir, 'state.log'), 'utf8').trim();
+    expect(log).toMatch(/\[grid-1-0\] PermissionRequest -> waiting/);
+    expect(log).toMatch(/^\d{4}-\d{2}-\d{2}T/); // ISO timestamp
+  });
 });

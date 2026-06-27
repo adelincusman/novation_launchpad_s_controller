@@ -12,15 +12,21 @@ const read = () => JSON.parse(fs.readFileSync(settings, 'utf8'));
 const managed = (entries) => entries.filter((e) => e._launchpadManaged);
 
 describe('ClaudeHooksInstaller.ensure', () => {
-  it('adds the four managed hooks when settings is missing', () => {
+  it('adds the managed hooks when settings is missing', () => {
     new ClaudeHooksInstaller(settings, 'C:\\app\\writer.js').ensure();
     const h = read().hooks;
     expect(managed(h.UserPromptSubmit)).toHaveLength(1);
     expect(managed(h.PreToolUse)).toHaveLength(1);
+    expect(managed(h.PostToolUse)).toHaveLength(1);
     expect(managed(h.PermissionRequest)).toHaveLength(1);
     expect(managed(h.Stop)).toHaveLength(1);
     expect(JSON.stringify(h.Stop)).toContain('done');
     expect(JSON.stringify(h.PreToolUse)).toContain('working');
+    // PostToolUse restores "working" after an approved permission (PreToolUse
+    // does not fire again) — the fix for the pad staying red.
+    expect(JSON.stringify(h.PostToolUse)).toContain('working');
+    // the command passes the event name (2nd arg) so the writer can log it
+    expect(JSON.stringify(h.PostToolUse)).toContain('working PostToolUse');
   });
 
   it('is idempotent (twice -> one managed entry per event)', () => {

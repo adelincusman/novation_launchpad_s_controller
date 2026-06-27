@@ -93,6 +93,9 @@ function repaintBadges() {
   });
 }
 
+// Show the app version in the window title.
+window.api.getAppVersion().then((v) => { document.title = `Launchpad S Control v${v}`; });
+
 window.api.onPress((p) => { const el = elementFor(p); if (el) el.classList.add('pressed'); });
 window.api.onRelease((p) => { const el = elementFor(p); if (el) el.classList.remove('pressed'); });
 

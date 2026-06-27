@@ -20,6 +20,14 @@ describe('build-release.ps1', () => {
     expect(txt).toMatch(/-SkipBuild/); // reuse-existing-build option
   });
 
+  it('bumps the version before a full build (prompt + -Bump param)', () => {
+    const txt = fs.readFileSync(ps1, 'utf8');
+    expect(txt).toMatch(/npm version/);              // performs the bump
+    expect(txt).toMatch(/--no-git-tag-version/);     // package.json only, no tag
+    expect(txt).toMatch(/\$Bump/);                   // override param
+    expect(txt).toMatch(/Read-Host/);                // interactive prompt when omitted
+  });
+
   it.skipIf(!isWin)('parses with no PowerShell syntax errors', () => {
     const probe =
       `$errors=$null;` +

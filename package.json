@@ -22,7 +22,12 @@
     "productName": "LaunchpadSControl",
     "directories": { "output": "dist" },
     "files": ["src/**/*", "package.json"],
-    "asarUnpack": ["src/renderer/icon.ico"],
+    "asarUnpack": [
+      "src/renderer/icon.ico",
+      "src/main/claude/launch-instance.ps1",
+      "src/main/claude/focus-instance.ps1",
+      "src/main/claude/state-writer.js"
+    ],
     "npmRebuild": false,
     "win": {
       "target": "dir",

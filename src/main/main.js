@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, Menu, Tray } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, Tray, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -25,6 +25,7 @@ let profiles = null;
 let animations = null;
 let monitor = null;
 let tray = null;
+let trayHintShown = false; // show the "running in tray" balloon only once
 app.isQuitting = false;
 const startHidden = process.argv.includes('--hidden');
 
@@ -63,6 +64,14 @@ function createWindow() {
     if (!app.isQuitting) {
       e.preventDefault();
       mainWindow.hide();
+      // First time only: tell the user the app is still alive in the tray.
+      if (tray && !trayHintShown) {
+        trayHintShown = true;
+        tray.displayBalloon({
+          title: 'Launchpad S Control',
+          content: 'Rulează în continuare în system tray. Click dreapta pe iconiță → Ieșire pentru a închide.',
+        });
+      }
     }
   });
 }
@@ -81,7 +90,10 @@ function toggleWindow() {
 }
 
 function createTray() {
-  tray = new Tray(path.join(__dirname, '..', 'renderer', 'icon.ico'));
+  // Load via nativeImage so the icon resolves reliably in the packaged app
+  // (icon.ico is asarUnpack'd, see package.json build config).
+  const iconPath = path.join(__dirname, '..', 'renderer', 'icon.ico');
+  tray = new Tray(nativeImage.createFromPath(iconPath));
   tray.setToolTip('Launchpad S Control');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Deschide', click: () => showWindow() },

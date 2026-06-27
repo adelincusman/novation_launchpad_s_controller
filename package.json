@@ -22,6 +22,7 @@
     "productName": "LaunchpadSControl",
     "directories": { "output": "dist" },
     "files": ["src/**/*", "package.json"],
+    "asarUnpack": ["src/renderer/icon.ico"],
     "npmRebuild": false,
     "win": {
       "target": "dir",

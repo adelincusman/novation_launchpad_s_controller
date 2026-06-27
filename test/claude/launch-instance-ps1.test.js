@@ -17,6 +17,9 @@ describe('launch-instance.ps1 helper', () => {
     // Per-instance env so the hooks report state:
     expect(txt).toMatch(/CLAUDE_DEV_INSTANCE_ID/);
     expect(txt).toMatch(/CLAUDE_DEV_STATE_DIR/);
+    // Keeps our label as the window title (stop claude from overwriting it):
+    expect(txt).toMatch(/CLAUDE_CODE_DISABLE_TERMINAL_TITLE/);
+    expect(txt).toMatch(/WindowTitle\s*=\s*"Launchpad - /);
     // Launches claude in the configured directory:
     expect(txt).toMatch(/Set-Location/);
     expect(txt).toMatch(/claude/);

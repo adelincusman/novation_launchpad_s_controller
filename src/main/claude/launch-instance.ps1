@@ -28,7 +28,9 @@ $hwnd = [LpCon]::GetConsoleWindow()
 Set-Content -Path (Join-Path $StateDir "$Id.hwnd") -Value ([int64]$hwnd).ToString()
 
 $labelPart = if ($Label) { $Label } else { $Id }
-$host.UI.RawUI.WindowTitle = "Launchpad - $labelPart - $Id"
+# Stop claude from overwriting the title so our label stays visible.
+$env:CLAUDE_CODE_DISABLE_TERMINAL_TITLE = '1'
+$host.UI.RawUI.WindowTitle = "Launchpad - $labelPart"
 $env:CLAUDE_DEV_INSTANCE_ID = $Id
 $env:CLAUDE_DEV_STATE_DIR = $StateDir
 Set-Location -LiteralPath $Dir

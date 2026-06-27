@@ -161,7 +161,12 @@ legată de un proiect, cu LED care reflectă în timp real starea instanței res
 | 🟢 verde | `done` — tura s-a încheiat (Claude așteaptă un nou prompt). |
 | 🟡 galben | `working` — lucrează; rămâne galben „sticky" pe toată durata, inclusiv între tool-calls. |
 | 🔴 roșu | `waiting` — cere o decizie (permisiune / confirmare). |
-| stins | instanța nu rulează (fereastra a fost închisă). |
+| stins | instanța nu rulează (fereastra închisă sau încă nelansată). |
+
+LED-ul urmărește ciclul de viață: **verde** imediat la lansare (idle), apoi
+working/waiting/done din hook-uri în timpul sesiunii, și **stins** când închizi
+fereastra instanței. (Pentru terminalul `wt`, închiderea nu stinge automat
+pad-ul — tab-ul trăiește în procesul Windows Terminal partajat.)
 
 **Parametri configurabili (în inspector):**
 

@@ -190,8 +190,9 @@ Hooks-ul scrie starea curentă într-un fișier pe care aplicația îl monitoriz
 Aplicația poate rula în fundal cu iconiță în system tray și pornire automată
 la login (per-utilizator, fără admin, Windows).
 
-- Build release: `npm run release` → produce `release/LaunchpadSControl.zip`
-  (app-ul + `install.ps1` + `uninstall.ps1` + README).
+- Build release: `pwsh -File build-release.ps1` (sau `npm run release`) → produce
+  `release/LaunchpadSControl.zip` (app-ul + `install.ps1` + `uninstall.ps1` + README).
+  `build-release.ps1 -SkipBuild` reasamblează din `dist/win-unpacked` existent.
 - Instalare/actualizare: rulează `install.ps1` (idempotent — păstrează configul
   din `%APPDATA%\launchpad-s-control`, actualizează doar binarele).
 - Dezinstalare: `uninstall.ps1` (config păstrat; `-PurgeConfig` pentru ștergere).

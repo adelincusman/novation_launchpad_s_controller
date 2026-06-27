@@ -49,13 +49,11 @@ class ClaudeInstanceManager extends EventEmitter {
   }
 
   buildFocusCommand(id) {
-    // Best-effort: find a window whose title contains the id, bring it to front.
-    return [
-      'powershell -NoProfile -WindowStyle Hidden -Command "',
-      'Add-Type \'using System;using System.Runtime.InteropServices;public class W{[DllImport(\\"user32.dll\\")]public static extern bool SetForegroundWindow(IntPtr h);[DllImport(\\"user32.dll\\")]public static extern bool ShowWindow(IntPtr h,int n);}\';',
-      `$p=Get-Process | Where-Object { $_.MainWindowTitle -like '*${id}*' } | Select-Object -First 1;`,
-      'if($p){ [W]::ShowWindow($p.MainWindowHandle,9); [W]::SetForegroundWindow($p.MainWindowHandle) }"',
-    ].join('');
+    // Delegate to the focus helper: it enumerates background windows (EnumWindows,
+    // reliable unlike Get-Process MainWindowTitle) and raises the match past the
+    // foreground lock (AttachThreadInput). Run hidden so nothing flashes.
+    const script = path.join(__dirname, 'focus-instance.ps1');
+    return `powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${script}" -Id "${id}"`;
   }
 
   isRunning(padKeyOrId) { return this._procs.has(instanceId(padKeyOrId)); }

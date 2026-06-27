@@ -81,3 +81,40 @@ describe.skipIf(!isWin)('install.ps1 / uninstall.ps1', () => {
     expect(fs.existsSync(configRoot)).toBe(false);
   });
 });
+
+// Regression: the release bundle is FLAT — app files sit next to install.ps1,
+// with no win-unpacked subfolder. Running install.ps1 with no -Source must use
+// the script's own folder as the source (this is exactly how a user runs it).
+describe.skipIf(!isWin)('install.ps1 default -Source on a flat release bundle', () => {
+  let bundle, targets, root2, cfg2, sm2;
+  const RUN_KEY2 = 'HKCU:\\Software\\LaunchpadSControlTest2\\Run';
+
+  beforeAll(() => {
+    if (!isWin) return;
+    bundle = fs.mkdtempSync(path.join(os.tmpdir(), 'lpsb-'));
+    // Install targets live OUTSIDE the bundle (as on a real machine: %LOCALAPPDATA%).
+    targets = fs.mkdtempSync(path.join(os.tmpdir(), 'lpst-'));
+    root2 = path.join(targets, 'install');
+    cfg2 = path.join(targets, 'config');
+    sm2 = path.join(targets, 'sm');
+    // Flat bundle: the real install.ps1 + app payload side by side (no win-unpacked).
+    fs.copyFileSync(installPs, path.join(bundle, 'install.ps1'));
+    fs.writeFileSync(path.join(bundle, 'LaunchpadSControl.exe'), '');
+    fs.writeFileSync(path.join(bundle, 'app-marker.txt'), 'payload');
+  });
+
+  afterAll(() => {
+    if (!isWin) return;
+    try { execFileSync('pwsh', ['-NoProfile', '-Command',
+      "Remove-Item -Path 'HKCU:\\Software\\LaunchpadSControlTest2' -Recurse -Force -ErrorAction SilentlyContinue"]); } catch {}
+    try { fs.rmSync(bundle, { recursive: true, force: true }); } catch {}
+    try { fs.rmSync(targets, { recursive: true, force: true }); } catch {}
+  });
+
+  it('copies the app from the script folder when -Source is omitted', () => {
+    pwsh(path.join(bundle, 'install.ps1'),
+      ['-InstallRoot', root2, '-ConfigRoot', cfg2, '-RunKeyPath', RUN_KEY2, '-StartMenuDir', sm2, '-NoLaunch']);
+    expect(fs.existsSync(path.join(root2, 'app-marker.txt'))).toBe(true);
+    expect(fs.existsSync(path.join(root2, 'LaunchpadSControl.exe'))).toBe(true);
+  });
+});

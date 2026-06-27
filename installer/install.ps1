@@ -3,7 +3,9 @@ param(
   [string]$ConfigRoot   = (Join-Path $env:APPDATA 'launchpad-s-control'),
   [string]$RunKeyPath   = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run',
   [string]$StartMenuDir = (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
-  [string]$Source       = (Join-Path $PSScriptRoot 'win-unpacked'),
+  # In the release bundle the app files sit next to this script (flat); in a dev
+  # layout they may be under a win-unpacked subfolder. Auto-detect both.
+  [string]$Source       = $(if (Test-Path (Join-Path $PSScriptRoot 'win-unpacked')) { Join-Path $PSScriptRoot 'win-unpacked' } else { $PSScriptRoot }),
   [switch]$NoLaunch
 )
 $ErrorActionPreference = 'Stop'

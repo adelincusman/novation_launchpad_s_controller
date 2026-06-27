@@ -9,15 +9,15 @@ const ps1 = path.join(here, '..', '..', 'src', 'main', 'claude', 'focus-instance
 const isWin = process.platform === 'win32';
 
 describe('focus-instance.ps1 helper', () => {
-  it('exists and uses reliable window finding + foreground forcing', () => {
+  it('raises the window by its recorded handle, past the foreground lock', () => {
     const txt = fs.readFileSync(ps1, 'utf8');
-    // Reliable enumeration of background top-level windows (not Get-Process MainWindowTitle):
-    expect(txt).toMatch(/EnumWindows/);
-    // Foreground-lock workaround so a background caller can raise the window:
+    // Reads the handle recorded at launch (title matching is unreliable: claude renames it):
+    expect(txt).toMatch(/\.hwnd/);
+    expect(txt).toMatch(/\$StateDir/);
+    expect(txt).toMatch(/\$Id/);
+    // Foreground-lock workaround + actual raise:
     expect(txt).toMatch(/AttachThreadInput/);
     expect(txt).toMatch(/SetForegroundWindow/);
-    // Takes an -Id parameter to match the window title.
-    expect(txt).toMatch(/\$Id/);
   });
 
   it.skipIf(!isWin)('parses with no PowerShell syntax errors', () => {

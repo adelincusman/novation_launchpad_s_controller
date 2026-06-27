@@ -21,32 +21,34 @@ function fakeDeps() {
 }
 
 describe('ClaudeInstanceManager.buildLaunchCommand', () => {
-  it('auto/powershell: trackable start /wait window with env, title, claude', () => {
+  it('auto/powershell: classic console (conhost) via the launch helper, tracked', () => {
     const d = fakeDeps();
     const m = new ClaudeInstanceManager('C:\\state', d);
     const cmd = m.buildLaunchCommand({ id: 'grid-0-0', dir: 'D:\\proj', args: '--model opus', label: 'API', terminalCmd: 'powershell' });
-    expect(cmd).toContain('start /wait');
-    expect(cmd).toContain('grid-0-0');
-    expect(cmd).toContain('D:\\proj');
-    expect(cmd).toContain('C:\\state');
-    expect(cmd).toContain('claude --model opus');
-    expect(cmd.toLowerCase()).toContain('api');
+    expect(cmd).toContain('start /wait');           // trackable window lifetime
+    expect(cmd).toContain('conhost');               // classic console for reliable focus
+    expect(cmd).toContain('launch-instance.ps1');   // records the window handle + runs claude
+    expect(cmd).toContain('-Id "grid-0-0"');
+    expect(cmd).toContain('-Dir "D:\\proj"');
+    expect(cmd).toContain('-ClaudeArgs "--model opus"');
+    expect(cmd).toContain('-StateDir "C:\\state"');
+    expect(cmd).toContain('-Label "API"');
   });
 
-  it('wt: not wrapped in start /wait (cannot be tracked)', () => {
+  it('cmd: also uses the conhost launch helper and survives spaced dirs', () => {
+    const m = new ClaudeInstanceManager('C:\\state', fakeDeps());
+    const cmd = m.buildLaunchCommand({ id: 'grid-0-0', dir: 'D:\\my projects\\foo', args: '', label: 'x', terminalCmd: 'cmd' });
+    expect(cmd).toContain('conhost');
+    expect(cmd).toContain('launch-instance.ps1');
+    expect(cmd).toContain('-Dir "D:\\my projects\\foo"'); // quoted -> spaces survive
+  });
+
+  it('wt: best-effort, not conhost, not start /wait (cannot be tracked/focused)', () => {
     const m = new ClaudeInstanceManager('C:\\state', fakeDeps());
     const cmd = m.buildLaunchCommand({ id: 'grid-0-0', dir: 'D:\\p', args: '', label: 'x', terminalCmd: 'wt' });
     expect(cmd).toContain('wt');
     expect(cmd).not.toContain('start /wait');
-  });
-
-  it('cmd: sets working dir via start /D so spaced paths survive', () => {
-    const m = new ClaudeInstanceManager('C:\\state', fakeDeps());
-    const cmd = m.buildLaunchCommand({ id: 'grid-0-0', dir: 'D:\\my projects\\foo', args: '', label: 'x', terminalCmd: 'cmd' });
-    expect(cmd).toContain('start /wait /D "D:\\my projects\\foo"');
-    expect(cmd).toContain('cmd /k');
-    expect(cmd).toContain('CLAUDE_DEV_INSTANCE_ID=grid-0-0');
-    expect(cmd).not.toContain('cd /d'); // no unquoted cd that would break on spaces
+    expect(cmd).not.toContain('conhost');
   });
 });
 

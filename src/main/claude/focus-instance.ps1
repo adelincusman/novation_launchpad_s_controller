@@ -1,54 +1,41 @@
 <#
-  focus-instance.ps1 — bring an existing instance window to the foreground.
+  focus-instance.ps1 — raise an instance window by its recorded handle.
 
-  Invoked hidden by the app (powershell -WindowStyle Hidden -File focus-instance.ps1 -Id <id>).
+  Invoked hidden by the app:
+    powershell -WindowStyle Hidden -File focus-instance.ps1 -Id <id> -StateDir <dir>
 
-  Why not Get-Process MainWindowTitle + SetForegroundWindow?
-  - Get-Process MainWindowTitle does not reliably report a BACKGROUND window's
-    title, so the instance window often is not found when it is not already in
-    front. We enumerate all top-level visible windows (EnumWindows) and match the
-    title instead.
-  - A background process cannot normally raise another window (foreground lock);
-    SetForegroundWindow silently fails. We AttachThreadInput to the current
-    foreground thread first, which lets the call succeed.
+  launch-instance.ps1 recorded the console window handle to <StateDir>/<Id>.hwnd
+  at launch. We raise that exact window — claude renames the title, so matching by
+  title is unreliable; the handle is stable for the window's lifetime.
+
+  A background process cannot normally raise another window (foreground lock), so
+  we AttachThreadInput to the current foreground thread before SetForegroundWindow.
 #>
 param(
-  [Parameter(Mandatory)][string]$Id
+  [Parameter(Mandatory)][string]$Id,
+  [Parameter(Mandatory)][string]$StateDir
 )
 $ErrorActionPreference = 'SilentlyContinue'
 
+$hwndFile = Join-Path $StateDir "$Id.hwnd"
+if (-not (Test-Path $hwndFile)) { return }
+$raw = (Get-Content -Path $hwndFile -Raw).Trim()
+if (-not $raw) { return }
+
 Add-Type @"
 using System;
-using System.Text;
 using System.Runtime.InteropServices;
-public class LpFocus {
-  [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc cb, IntPtr l);
-  [DllImport("user32.dll")] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
-  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+public class LpRaise {
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
+  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
   [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool f);
-  delegate bool EnumWindowsProc(IntPtr h, IntPtr l);
-
-  static IntPtr Find(string needle) {
-    IntPtr res = IntPtr.Zero;
-    EnumWindows((h, l) => {
-      if (!IsWindowVisible(h)) return true;
-      var sb = new StringBuilder(512);
-      GetWindowText(h, sb, 512);
-      if (sb.ToString().Contains(needle)) { res = h; return false; }
-      return true;
-    }, IntPtr.Zero);
-    return res;
-  }
-
   // 9 = SW_RESTORE
-  public static bool Raise(string needle) {
-    IntPtr h = Find(needle);
-    if (h == IntPtr.Zero) return false;
+  public static bool Raise(IntPtr h) {
+    if (!IsWindow(h)) return false;
     IntPtr fg = GetForegroundWindow();
     uint ft = GetWindowThreadProcessId(fg, IntPtr.Zero);
     uint ct = GetCurrentThreadId();
@@ -61,4 +48,4 @@ public class LpFocus {
 }
 "@
 
-[void][LpFocus]::Raise($Id)
+[void][LpRaise]::Raise([IntPtr][int64]$raw)

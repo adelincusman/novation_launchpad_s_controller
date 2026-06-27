@@ -25,35 +25,39 @@ class ClaudeInstanceManager extends EventEmitter {
   _clearState(id) {
     try { this._fs.rmSync(this._stateFile(id), { force: true }); } catch (e) { /* ignore */ }
   }
+  _clearHwnd(id) {
+    try { this._fs.rmSync(path.join(this.stateDir, `${id}.hwnd`), { force: true }); } catch (e) { /* ignore */ }
+  }
 
   buildLaunchCommand({ id, dir, args, label, terminalCmd }) {
-    const title = this._title(id, label);
-    const claude = `claude ${args || ''}`.trim();
     const term = (terminalCmd || 'auto').toLowerCase();
-    const ps =
-      `$host.UI.RawUI.WindowTitle='${title}';` +
-      `$env:CLAUDE_DEV_INSTANCE_ID='${id}';` +
-      `$env:CLAUDE_DEV_STATE_DIR='${this.stateDir}';` +
-      `Set-Location -LiteralPath '${dir}';` +
-      `${claude}`;
     if (term === 'wt') {
-      // wt launcher exits immediately; cannot be tracked. No start /wait.
+      // wt runs under ConPTY: the shell can't record the visible window handle
+      // and the tab isn't a top-level window, so reliable focus isn't possible.
+      // Kept as a best-effort, untracked option.
+      const title = this._title(id, label);
+      const claude = `claude ${args || ''}`.trim();
+      const ps =
+        `$host.UI.RawUI.WindowTitle='${title}';` +
+        `$env:CLAUDE_DEV_INSTANCE_ID='${id}';` +
+        `$env:CLAUDE_DEV_STATE_DIR='${this.stateDir}';` +
+        `Set-Location -LiteralPath '${dir}';` +
+        `${claude}`;
       return `start "" wt new-tab --title "${title}" -d "${dir}" powershell -NoExit -Command "${ps}"`;
     }
-    if (term === 'cmd') {
-      // start /wait so the tracker process lives as long as the cmd window.
-      return `start /wait /D "${dir}" "" cmd /k "title ${title} && set "CLAUDE_DEV_INSTANCE_ID=${id}" && set "CLAUDE_DEV_STATE_DIR=${this.stateDir}" && ${claude}"`;
-    }
-    // auto / powershell: trackable own window
-    return `start /wait "" powershell -NoExit -Command "${ps}"`;
+    // auto / powershell / cmd: classic console (conhost) via a helper that records
+    // the window handle for reliable focus, then runs claude. start /wait keeps the
+    // tracker process alive for the window's lifetime (close window -> pad off).
+    const script = path.join(__dirname, 'launch-instance.ps1');
+    return `start /wait "" conhost powershell -NoProfile -ExecutionPolicy Bypass -NoExit -File "${script}" -Id "${id}" -Dir "${dir}" -ClaudeArgs "${args || ''}" -Label "${label || ''}" -StateDir "${this.stateDir}"`;
   }
 
   buildFocusCommand(id) {
-    // Delegate to the focus helper: it enumerates background windows (EnumWindows,
-    // reliable unlike Get-Process MainWindowTitle) and raises the match past the
-    // foreground lock (AttachThreadInput). Run hidden so nothing flashes.
+    // Raise the window by its recorded handle (launch-instance.ps1 wrote
+    // <id>.hwnd). Title matching is unreliable because claude renames the title.
+    // Run hidden so nothing flashes.
     const script = path.join(__dirname, 'focus-instance.ps1');
-    return `powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${script}" -Id "${id}"`;
+    return `powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${script}" -Id "${id}" -StateDir "${this.stateDir}"`;
   }
 
   isRunning(padKeyOrId) { return this._procs.has(instanceId(padKeyOrId)); }
@@ -81,6 +85,7 @@ class ClaudeInstanceManager extends EventEmitter {
       child.on('exit', () => {
         this._procs.delete(id);
         this._clearState(id);
+        this._clearHwnd(id);
         this.emit('state', { id, state: 'off' });
       });
     }

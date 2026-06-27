@@ -3,6 +3,7 @@ const badgeGlyph = require('../shared/badge-glyph.js');
 
 contextBridge.exposeInMainWorld('api', {
   getStatus: () => ipcRenderer.invoke('get-status'),
+  getAppVersion: () => ipcRenderer.invoke('app:version'),
   onPress: (cb) => ipcRenderer.on('press', (_e, payload) => cb(payload)),
   onRelease: (cb) => ipcRenderer.on('release', (_e, payload) => cb(payload)),
   onLed: (cb) => ipcRenderer.on('led', (_e, payload) => cb(payload)),

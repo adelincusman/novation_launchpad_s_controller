@@ -153,6 +153,7 @@ function setupDevice() {
 }
 
 function registerIpc() {
+  ipcMain.handle('app:version', () => app.getVersion());
   ipcMain.handle('get-status', () => {
     if (!midi) return { connected: false, portName: null };
     return { connected: midi.connected, portName: midi.portName };

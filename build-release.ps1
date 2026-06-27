@@ -16,7 +16,10 @@
 #>
 [CmdletBinding()]
 param(
-  [switch]$SkipBuild
+  [switch]$SkipBuild,
+  # Version bump applied before a full build. Omit to be prompted interactively.
+  # Use 'none' (or -SkipBuild) to skip the bump.
+  [ValidateSet('patch', 'minor', 'major', 'none')][string]$Bump
 )
 $ErrorActionPreference = 'Stop'
 
@@ -30,11 +33,27 @@ $Zip          = Join-Path $Repo 'release\LaunchpadSControl.zip'
 Push-Location $Repo
 try {
   if (-not $SkipBuild) {
+    # Version bump (baked into the build). -SkipBuild reuses the old dist, so we
+    # only bump on a full build. Prompt when -Bump is not supplied.
+    $level = $Bump
+    if (-not $level) {
+      $ans = Read-Host 'Bump versiune? [patch/minor/major/skip] (patch)'
+      $level = if ([string]::IsNullOrWhiteSpace($ans)) { 'patch' } else { $ans.Trim().ToLower() }
+      if ($level -eq 'skip') { $level = 'none' }
+    }
+    if ($level -in 'patch', 'minor', 'major') {
+      Write-Host "> npm version $level (no git tag)" -ForegroundColor Cyan
+      & npm version $level --no-git-tag-version
+      if ($LASTEXITCODE -ne 0) { throw "npm version failed (exit code $LASTEXITCODE)" }
+    } else {
+      Write-Host '> skipping version bump' -ForegroundColor Yellow
+    }
+
     Write-Host '> electron-builder --dir' -ForegroundColor Cyan
     & npx electron-builder --dir
     if ($LASTEXITCODE -ne 0) { throw "electron-builder failed (exit code $LASTEXITCODE)" }
   } else {
-    Write-Host '> skipping build (reusing dist/win-unpacked)' -ForegroundColor Yellow
+    Write-Host '> skipping build + version bump (reusing dist/win-unpacked)' -ForegroundColor Yellow
   }
 
   if (-not (Test-Path $Unpacked)) { throw "Build output not found: $Unpacked (run without -SkipBuild)" }

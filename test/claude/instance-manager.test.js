@@ -86,7 +86,9 @@ describe('ClaudeInstanceManager.open — focus path', () => {
     d.spawn.mockClear();
     m.open('grid:0,0', { dir: 'D:\\p', args: '', label: 'x', terminalCmd: 'auto' }); // running -> focus
     expect(d.spawn).toHaveBeenCalledTimes(1);
-    expect(d.spawn.mock.calls[0][0]).toContain('SetForegroundWindow');
+    const cmd = d.spawn.mock.calls[0][0];
+    expect(cmd).toContain('focus-instance.ps1'); // delegates to the reliable focus helper
+    expect(cmd).toContain('-Id "grid-0-0"');
   });
 
   it('a focus spawn is never tracked (its exit does not emit off)', () => {

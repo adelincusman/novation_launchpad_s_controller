@@ -40,8 +40,10 @@ try {
   if (-not (Test-Path $Unpacked)) { throw "Build output not found: $Unpacked (run without -SkipBuild)" }
 
   Write-Host '> assembling release bundle' -ForegroundColor Cyan
-  if (Test-Path $BundleDir) { Remove-Item $BundleDir -Recurse -Force }
   New-Item -ItemType Directory -Force -Path $BundleDir | Out-Null
+  # Clear previous contents (not the folder itself, which tolerates the bundle
+  # dir being open in Explorer or being a shell's current directory).
+  Get-ChildItem -Path $BundleDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
   Copy-Item -Path (Join-Path $Unpacked '*') -Destination $BundleDir -Recurse -Force
   Copy-Item -Path (Join-Path $InstallerDir 'install.ps1')   -Destination $BundleDir -Force
   Copy-Item -Path (Join-Path $InstallerDir 'uninstall.ps1') -Destination $BundleDir -Force

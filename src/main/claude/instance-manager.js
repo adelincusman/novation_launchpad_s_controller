@@ -2,6 +2,7 @@
 const path = require('path');
 const { EventEmitter } = require('events');
 const instanceId = require('./instance-id');
+const unpackedPath = require('./unpacked-path');
 
 const SPAWN_OPTS = { shell: true, detached: true, stdio: 'ignore', windowsHide: true };
 
@@ -48,7 +49,7 @@ class ClaudeInstanceManager extends EventEmitter {
     // auto / powershell / cmd: classic console (conhost) via a helper that records
     // the window handle for reliable focus, then runs claude. start /wait keeps the
     // tracker process alive for the window's lifetime (close window -> pad off).
-    const script = path.join(__dirname, 'launch-instance.ps1');
+    const script = unpackedPath(path.join(__dirname, 'launch-instance.ps1'));
     return `start /wait "" conhost powershell -NoProfile -ExecutionPolicy Bypass -NoExit -File "${script}" -Id "${id}" -Dir "${dir}" -ClaudeArgs "${args || ''}" -Label "${label || ''}" -StateDir "${this.stateDir}"`;
   }
 
@@ -56,7 +57,7 @@ class ClaudeInstanceManager extends EventEmitter {
     // Raise the window by its recorded handle (launch-instance.ps1 wrote
     // <id>.hwnd). Title matching is unreliable because claude renames the title.
     // Run hidden so nothing flashes.
-    const script = path.join(__dirname, 'focus-instance.ps1');
+    const script = unpackedPath(path.join(__dirname, 'focus-instance.ps1'));
     return `powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "${script}" -Id "${id}" -StateDir "${this.stateDir}"`;
   }
 

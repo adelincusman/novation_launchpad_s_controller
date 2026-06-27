@@ -121,7 +121,9 @@ function setupDevice() {
     store: animationStore,
   };
   const stateDir = path.join(app.getPath('userData'), 'claude-instances');
-  const writerPath = path.join(__dirname, 'claude', 'state-writer.js');
+  // unpacked path: hooks invoke this with external `node`, which cannot read
+  // inside app.asar (see unpacked-path.js).
+  const writerPath = require('./claude/unpacked-path')(path.join(__dirname, 'claude', 'state-writer.js'));
   new ClaudeHooksInstaller(path.join(os.homedir(), '.claude', 'settings.json'), writerPath).ensure();
   const instances = new ClaudeInstanceManager(stateDir, { spawn, fs });
   monitor = new InstanceStateMonitor(stateDir);
